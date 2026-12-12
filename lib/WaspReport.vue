@@ -842,6 +842,7 @@ import WaspVictimForm from './WaspVictimForm.vue';
 import WaspBulkAdd from './WaspBulkAdd.vue';
 import type { BulkCounts } from './WaspVictimCounts.vue';
 import WaspEditForm from './WaspEditForm.vue';
+import { OTHER_KINDS } from './other-kinds.ts';
 import WaspRequestForm from './WaspRequestForm.vue';
 import WaspFloors from './WaspFloors.vue';
 import WaspPhotos from './WaspPhotos.vue';
@@ -1180,8 +1181,17 @@ const allRequests = computed<ListedRequest[]>(() => [
     ...wasp.value.victims.flatMap((v) => v.requests.map((r) => ({ ...r, from: v.callsign || humanise(v.state) || 'Victim' }))),
 ]);
 
-/** Structures, vehicles, shelters and other objects hold victims. The others have the object and its requests only */
-const holdsVictims = computed(() => wasp.value.counts !== undefined || wasp.value.victims.length > 0);
+/**
+ * ATAK offers the Victims tab on a structure, a vehicle and a shelter, and on an `other` marker only when its type is one that
+ * can hold victims (a casualty collection point, a bridge, an airstrip, but not a fire hydrant). A hazard and a victim have the
+ * object and its requests only. Victims already on an object stay visible whatever its kind
+ */
+const holdsVictims = computed(() => {
+    const w = wasp.value;
+    if (w.victims.length > 0) return true;
+    if (w.kind === 'structure' || w.kind === 'vehicle' || w.kind === 'shelter') return true;
+    return w.kind === 'other' && !!OTHER_KINDS[w.fields.yamlCotType ?? '']?.victims;
+});
 
 const sections = computed(() => {
     const out: WaspTab[] = [
