@@ -75,13 +75,16 @@
                 v-if='editable && !editing'
                 class='mb-2 d-flex align-items-center gap-2'
             >
-                <button
-                    type='button'
-                    class='btn'
+                <!-- A pencil and a trash can, side by side, as the app's own pages have them -->
+                <TablerIconButton
+                    title='Edit marker'
                     @click='startEdit'
                 >
-                    Edit
-                </button>
+                    <IconPencil
+                        :size='24'
+                        stroke='1'
+                    />
+                </TablerIconButton>
                 <!-- The app's own trash can and its confirmation, as on its other pages -->
                 <TablerDelete
                     v-model:open='deleteOpen'
@@ -247,23 +250,28 @@
                                     class='small'
                                     v-text='wasp.subject.notes'
                                 />
-                                <button
+                                <div
                                     v-if='editable'
-                                    type='button'
-                                    class='btn mt-2'
-                                    :disabled='!!victimForm'
-                                    @click='openVictimForm("edit", "subject")'
+                                    class='d-flex align-items-center gap-2 mt-2'
                                 >
-                                    Edit
-                                </button>
-                                <button
-                                    v-if='editable'
-                                    type='button'
-                                    class='btn mt-2 ms-2'
-                                    @click='toggleStatus("subject")'
-                                >
-                                    Update Status
-                                </button>
+                                    <TablerIconButton
+                                        title='Edit victim'
+                                        :disabled='!!victimForm'
+                                        @click='openVictimForm("edit", "subject")'
+                                    >
+                                        <IconPencil
+                                            :size='24'
+                                            stroke='1'
+                                        />
+                                    </TablerIconButton>
+                                    <button
+                                        type='button'
+                                        class='btn'
+                                        @click='toggleStatus("subject")'
+                                    >
+                                        Update Status
+                                    </button>
+                                </div>
                                 <WaspVictimForm
                                     v-if='victimForm?.mode === "edit" && victimForm.uid === "subject"'
                                     :title='`Victim Information: ${wasp.subject.callsign ?? "Victim"}`'
@@ -842,6 +850,7 @@ import WaspVictimForm from './WaspVictimForm.vue';
 import WaspBulkAdd from './WaspBulkAdd.vue';
 import type { BulkCounts } from './WaspVictimCounts.vue';
 import WaspEditForm from './WaspEditForm.vue';
+import { OTHER_KINDS } from './other-kinds.ts';
 import WaspRequestForm from './WaspRequestForm.vue';
 import WaspFloors from './WaspFloors.vue';
 import WaspPhotos from './WaspPhotos.vue';
@@ -1180,8 +1189,17 @@ const allRequests = computed<ListedRequest[]>(() => [
     ...wasp.value.victims.flatMap((v) => v.requests.map((r) => ({ ...r, from: v.callsign || humanise(v.state) || 'Victim' }))),
 ]);
 
-/** Structures, vehicles, shelters and other objects hold victims. The others have the object and its requests only */
-const holdsVictims = computed(() => wasp.value.counts !== undefined || wasp.value.victims.length > 0);
+/**
+ * ATAK offers the Victims tab on a structure, a vehicle and a shelter, and on an `other` marker only when its type is one that
+ * can hold victims (a casualty collection point, a bridge, an airstrip, but not a fire hydrant). A hazard and a victim have the
+ * object and its requests only. Victims already on an object stay visible whatever its kind
+ */
+const holdsVictims = computed(() => {
+    const w = wasp.value;
+    if (w.victims.length > 0) return true;
+    if (w.kind === 'structure' || w.kind === 'vehicle' || w.kind === 'shelter') return true;
+    return w.kind === 'other' && !!OTHER_KINDS[w.fields.yamlCotType ?? '']?.victims;
+});
 
 const sections = computed(() => {
     const out: WaspTab[] = [
