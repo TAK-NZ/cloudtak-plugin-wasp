@@ -1,0 +1,157 @@
+{
+  "id": "00000000-0000-4000-8000-000000000015",
+  "type": "Feature",
+  "path": "/",
+  "origin": {
+    "mode": "Mission",
+    "mode_id": "00000000-0000-4000-8000-000000000016"
+  },
+  "properties": {
+    "callsign": "NDS.ORG.008",
+    "center": [
+      -122.3962357,
+      37.774056,
+      0
+    ],
+    "type": "10031000000000000000",
+    "how": "h-e",
+    "time": "2026-12-10T06:12:56.017Z",
+    "start": "2026-12-10T06:12:41.815Z",
+    "stale": "2027-12-10T06:12:41.815Z",
+    "creator": {
+      "uid": "ANDROID-0000000000000001",
+      "callsign": "TEAM-A.User",
+      "time": "2026-12-10T06:12:41.814Z",
+      "type": "a-f-G-U-C"
+    },
+    "milsym": {
+      "id": "10031000000000000000"
+    },
+    "attachments": [],
+    "links": [
+      {
+        "uid": "ANDROID-0000000000000001",
+        "type": "self",
+        "parent_callsign": "TEAM-A.User",
+        "relation": "p-p"
+      },
+      {
+        "uid": "ANDROID-0000000000000001",
+        "production_time": "2026-12-10T06:12:41.814Z",
+        "type": "a-f-G-U-C",
+        "parent_callsign": "TEAM-A.User",
+        "relation": "p-p"
+      }
+    ],
+    "archived": true,
+    "icon": "771ba1a6-e1b6-475a-ba75-fea523d96e23:WASP Icons/structure_no_damage",
+    "flow": {
+      "TAK-Server-00000000-0000-4000-8000-000000000004": "2026-12-10T06:12:56.017Z"
+    },
+    "precisionlocation": {
+      "altsrc": "LINZ NZ Elevation"
+    },
+    "metadata": {},
+    "extensions": {
+      "wasp": {
+        "_attributes": {
+          "version": "3"
+        },
+        "structure": {
+          "_attributes": {
+            "constructionType": "NOT_SET",
+            "notes": "test1",
+            "lon": "-122.39623565419697",
+            "type": "NOT_SET",
+            "damageLevel": "NONE",
+            "confirmedVictimCount": "0",
+            "uid": "00000000-0000-4000-8000-000000000015",
+            "hazards": "",
+            "potentialVictimCount": "0",
+            "creatorUid": "ANDROID-0000000000000001",
+            "potentialCasualtiesCount": "0",
+            "lastUpdateMillis": "1796883161527",
+            "callsign": "NDS.ORG.008",
+            "createdOffline": true,
+            "confirmedCasualtiesCount": "0",
+            "lastUpdateCallsign": "TEAM-A.User",
+            "callsignId": "008",
+            "lat": "37.77405603226116"
+          },
+          "structureFloors": {
+            "structureFloor": [
+              {
+                "_attributes": {
+                  "level": "1",
+                  "aboveGround": true,
+                  "name": "Floor1"
+                }
+              },
+              {
+                "_attributes": {
+                  "level": "2",
+                  "aboveGround": true,
+                  "name": "Floor2"
+                }
+              },
+              {
+                "_attributes": {
+                  "level": "3",
+                  "aboveGround": true,
+                  "name": "Floor3"
+                }
+              },
+              {
+                "_attributes": {
+                  "level": "4",
+                  "aboveGround": true,
+                  "name": "Floor4"
+                }
+              },
+              {
+                "_attributes": {
+                  "level": "5",
+                  "aboveGround": true,
+                  "name": "Floor5"
+                }
+              },
+              {
+                "_attributes": {
+                  "level": "6",
+                  "aboveGround": true,
+                  "name": "Floor6"
+                }
+              },
+              {
+                "_attributes": {
+                  "level": "7",
+                  "aboveGround": true,
+                  "name": "Floor7"
+                }
+              },
+              {
+                "_attributes": {
+                  "level": "8",
+                  "aboveGround": true,
+                  "name": "Floor8"
+                }
+              }
+            ]
+          }
+        }
+      }
+    },
+    "id": "00000000-0000-4000-8000-000000000015",
+    "milicon": {
+      "id": "10031000000000000000"
+    }
+  },
+  "geometry": {
+    "type": "Point",
+    "coordinates": [
+      -122.3962357,
+      37.774056,
+      0
+    ]
+  }
+}

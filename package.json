@@ -1,0 +1,12 @@
+{
+  "name": "cloudtak-plugin-wasp",
+  "version": "0.1.0",
+  "type": "module",
+  "description": "CloudTAK plugin: wide area search reports (WASP) in the side menu, on the map and in a marker's page, shared with ATAK through a Data Sync",
+  "license": "AGPL-3.0-only",
+  "main": "index.ts",
+  "scripts": {
+    "lint": "cd ../.. && npx eslint --config eslint.config.js plugins/cloudtak-plugin-wasp",
+    "check": "cd ../.. && npx vue-tsc"
+  }
+}

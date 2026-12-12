@@ -1,0 +1,125 @@
+/*
+ * On a touch screen (the iOS and Android apps, and a tablet) every control is at least 44 px high, which is what Apple and
+ * Google ask for, and the small print is 14 px. A mouse keeps CloudTAK's usual sizes.
+ */
+@media (pointer: coarse) {
+    .wasp-report .btn:not(.btn-link),
+    .wasp-report .form-control,
+    .wasp-report .form-select,
+    .wasp-report .nav-link {
+        min-height: 44px;
+    }
+    .wasp-report .btn:not(.btn-link) {
+        padding-left: 1rem;
+        padding-right: 1rem;
+    }
+    .wasp-report .btn-link {
+        min-height: 44px;
+        display: inline-flex;
+        align-items: center;
+    }
+    /* A radio button and its words are one target */
+    .wasp-report .form-check {
+        min-height: 44px;
+        display: flex;
+        align-items: center;
+        gap: 0.75rem;
+        padding-left: 0;
+        margin-bottom: 0;
+    }
+    .wasp-report .form-check .form-check-input {
+        float: none;
+        margin: 0;
+        width: 1.5rem;
+        height: 1.5rem;
+        flex-shrink: 0;
+    }
+    .wasp-report .small,
+    .wasp-report small {
+        font-size: 14px;
+    }
+}
+
+/*
+ * The menu pages of the plugin, as the app draws its own. A sheet on a phone is as high as the window less the room the status
+ * bar takes, and scaled by how far the user has dragged it. The spacer keeps the last line clear of the bottom of the screen
+ */
+.wasp-menu-frame {
+    height: calc((100dvh - 2rem - 2 * var(--status-bar-height, 0px)) * var(--tblr-modal-sheet, 1));
+    max-height: calc((100dvh - 2rem - 2 * var(--status-bar-height, 0px)) * var(--tblr-modal-sheet, 1));
+}
+.wasp-menu-spacer {
+    height: calc(env(safe-area-inset-bottom, 0px) + 32px);
+}
+/* Matches a 32 px icon button, so the header keeps its height when the buttons are not there */
+.wasp-menu-buttons {
+    min-height: 34px;
+}
+
+/*
+ * The cards of the plugin look like the app's own list items (StandardItem): a translucent surface with a thin border and
+ * rounded corners, in the dark and the light theme. The values are the ones of that component
+ */
+.wasp-report .card,
+.wasp-report.card {
+    --wasp-item-color: rgba(255, 255, 255, 0.92);
+    --wasp-item-border: rgba(255, 255, 255, 0.18);
+    --wasp-item-bg: rgba(0, 0, 0, 0.35);
+    --wasp-item-hover-border: rgba(255, 255, 255, 0.4);
+    color: var(--wasp-item-color);
+    background-color: var(--wasp-item-bg);
+    border: 1px solid var(--wasp-item-border);
+    border-radius: 6px;
+    box-shadow: none;
+    transition: border-color 0.15s ease;
+}
+[data-bs-theme='light'] .wasp-report .card,
+[data-bs-theme='light'] .wasp-report.card {
+    --wasp-item-color: var(--tblr-body-color);
+    --wasp-item-border: rgba(var(--tblr-primary-rgb), 0.16);
+    --wasp-item-bg: rgba(255, 255, 255, 0.82);
+    --wasp-item-hover-border: rgba(var(--tblr-primary-rgb), 0.28);
+}
+.wasp-report button.card:hover,
+.wasp-report button.card:focus-visible {
+    border-color: var(--wasp-item-hover-border);
+}
+.wasp-report .card .card-header {
+    background: transparent;
+    border-bottom: 1px solid var(--wasp-item-border);
+}
+.wasp-report .card .list-group-item {
+    background: transparent;
+    border-color: var(--wasp-item-border);
+    color: inherit;
+}
+
+/* A heading that opens and closes what is under it: a chevron and the words, with no link colour */
+.wasp-fold {
+    display: flex;
+    align-items: center;
+    width: 100%;
+    min-height: 36px;
+    padding-top: 0.25rem;
+    padding-bottom: 0.25rem;
+    color: inherit;
+    text-align: left;
+    background: none;
+    border: 0;
+}
+@media (pointer: coarse) {
+    .wasp-fold {
+        min-height: 44px;
+    }
+}
+
+/* An icon button is as big a target as a text button on a touch screen */
+@media (pointer: coarse) {
+    .wasp-report [role='button'] {
+        min-width: 44px;
+        min-height: 44px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+    }
+}

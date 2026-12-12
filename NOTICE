@@ -1,0 +1,21 @@
+cloudtak-plugin-wasp
+This plugin is licensed under the GNU Affero General Public License v3.0 only. See LICENSE.
+The plugin imports the plugin API of the CloudTAK app (@tak-ps/cloudtak, which the app resolves to
+app/plugin.ts) and the app's own UI libraries, and it is compiled into the CloudTAK web bundle, so the
+built CloudTAK web bundle that includes it is a combined work under AGPL-3.0.
+Not affiliated
+WASP (Wide Area Search) is an ATAK plugin. This project is not affiliated with, endorsed by or
+sponsored by the TAK Product Center or the makers of ATAK or WASP. The plugin reads and writes the
+<wasp> detail that ATAK's WASP puts on a CoT, so that both can work on the same markers.
+Artwork
+This repository contains no icon artwork. The markers show icons from the WASP iconset on the TAK
+Server (uid 771ba1a6-e1b6-475a-ba75-fea523d96e23), which is not part of this repository, and the
+code refers to those icons by name only. The glyphs in lib/WaspGlyph.vue and lib/WaspSearchX.vue are
+drawn for this plugin.
+Data taken from ATAK's WASP
+lib/palette-data.ts, lib/other-kinds.ts and lib/kinds.ts list the markers, callsign codes, workflows
+and choices of ATAK's WASP, so that a marker made here matches one made in ATAK. They hold names,
+codes and values only, no artwork and no program code.
+Third-party material
+The plugin uses icons from @tabler/icons-vue (MIT, https://tabler.io/icons), which is a dependency
+of the CloudTAK app. No third-party source files are copied into this repository.

@@ -1,0 +1,124 @@
+{
+  "id": "00000000-0000-4000-8000-000000000017",
+  "type": "Feature",
+  "path": "/",
+  "origin": {
+    "mode": "Connection"
+  },
+  "properties": {
+    "callsign": "NDS.ORG.002",
+    "center": [
+      -122.3972057,
+      37.7732261,
+      0
+    ],
+    "type": "10031000000000000000",
+    "how": "h-g-i-g-o",
+    "time": "2026-12-10T05:16:50.869Z",
+    "start": "2026-12-10T05:16:53.056Z",
+    "stale": "2026-12-11T05:16:53.056Z",
+    "milicon": {
+      "id": "10031000000000000000"
+    },
+    "links": [
+      {
+        "uid": "ANDROID-0000000000000001",
+        "type": "self",
+        "parent_callsign": "TEAM-A.User",
+        "relation": "p-p"
+      }
+    ],
+    "icon": "771ba1a6-e1b6-475a-ba75-fea523d96e23:WASP Icons/multi_residence_no_damage",
+    "flow": {
+      "TAK-Server-00000000-0000-4000-8000-000000000004": "2026-12-10T05:16:50.869Z"
+    },
+    "metadata": {},
+    "id": "00000000-0000-4000-8000-000000000017",
+    "archived": false,
+    "icon-opacity": 1,
+    "marker-opacity": 1,
+    "extensions": {
+      "wasp": {
+        "_attributes": {
+          "version": "3"
+        },
+        "structure": {
+          "_attributes": {
+            "constructionType": "CONCRETE",
+            "notes": "Test Note",
+            "lon": "-122.3972056540458",
+            "type": "RESIDENTIAL_MULTI",
+            "damageLevel": "NONE",
+            "confirmedVictimCount": "0",
+            "uid": "00000000-0000-4000-8000-000000000017",
+            "hazards": "",
+            "potentialVictimCount": "0",
+            "creatorUid": "ANDROID-0000000000000001",
+            "potentialCasualtiesCount": "0",
+            "lastUpdateMillis": "1796879813051",
+            "callsign": "NDS.ORG.002",
+            "createdOffline": true,
+            "confirmedCasualtiesCount": "0",
+            "lastUpdateCallsign": "TEAM-A.User",
+            "callsignId": "002",
+            "lat": "37.77322608159285"
+          },
+          "structureFloors": {
+            "structureFloor": [
+              {
+                "_attributes": {
+                  "level": "1",
+                  "aboveGround": true,
+                  "name": "Floor1"
+                }
+              },
+              {
+                "_attributes": {
+                  "level": "2",
+                  "aboveGround": true,
+                  "name": "Floor2"
+                }
+              },
+              {
+                "_attributes": {
+                  "level": "3",
+                  "aboveGround": true,
+                  "name": "Floor3"
+                }
+              },
+              {
+                "_attributes": {
+                  "level": "4",
+                  "aboveGround": true,
+                  "name": "Floor4"
+                }
+              },
+              {
+                "_attributes": {
+                  "level": "5",
+                  "aboveGround": true,
+                  "name": "Floor5"
+                }
+              },
+              {
+                "_attributes": {
+                  "level": "6",
+                  "aboveGround": true,
+                  "name": "Floor6"
+                }
+              }
+            ]
+          }
+        }
+      }
+    }
+  },
+  "geometry": {
+    "type": "Point",
+    "coordinates": [
+      -122.3972057,
+      37.7732261,
+      0
+    ]
+  }
+}
