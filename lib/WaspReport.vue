@@ -75,13 +75,16 @@
                 v-if='editable && !editing'
                 class='mb-2 d-flex align-items-center gap-2'
             >
-                <button
-                    type='button'
-                    class='btn'
+                <!-- A pencil and a trash can, side by side, as the app's own pages have them -->
+                <TablerIconButton
+                    title='Edit marker'
                     @click='startEdit'
                 >
-                    Edit
-                </button>
+                    <IconPencil
+                        :size='24'
+                        stroke='1'
+                    />
+                </TablerIconButton>
                 <!-- The app's own trash can and its confirmation, as on its other pages -->
                 <TablerDelete
                     v-model:open='deleteOpen'
@@ -247,23 +250,28 @@
                                     class='small'
                                     v-text='wasp.subject.notes'
                                 />
-                                <button
+                                <div
                                     v-if='editable'
-                                    type='button'
-                                    class='btn mt-2'
-                                    :disabled='!!victimForm'
-                                    @click='openVictimForm("edit", "subject")'
+                                    class='d-flex align-items-center gap-2 mt-2'
                                 >
-                                    Edit
-                                </button>
-                                <button
-                                    v-if='editable'
-                                    type='button'
-                                    class='btn mt-2 ms-2'
-                                    @click='toggleStatus("subject")'
-                                >
-                                    Update Status
-                                </button>
+                                    <TablerIconButton
+                                        title='Edit victim'
+                                        :disabled='!!victimForm'
+                                        @click='openVictimForm("edit", "subject")'
+                                    >
+                                        <IconPencil
+                                            :size='24'
+                                            stroke='1'
+                                        />
+                                    </TablerIconButton>
+                                    <button
+                                        type='button'
+                                        class='btn'
+                                        @click='toggleStatus("subject")'
+                                    >
+                                        Update Status
+                                    </button>
+                                </div>
                                 <WaspVictimForm
                                     v-if='victimForm?.mode === "edit" && victimForm.uid === "subject"'
                                     :title='`Victim Information: ${wasp.subject.callsign ?? "Victim"}`'
