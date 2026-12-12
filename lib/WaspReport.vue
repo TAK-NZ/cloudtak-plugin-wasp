@@ -1172,8 +1172,15 @@ const section = ref<Section>('info');
 
 const kind = computed(() => typeLabel(wasp.value));
 
-/** Only these can record hazards, so a victim or a shelter has no hazard icon */
-const hasHazardField = computed(() => ['structure', 'vehicle', 'other', 'hazard'].includes(wasp.value.kind));
+/**
+ * Only these can record hazards, so a victim or a shelter has no hazard icon, and neither has an other marker whose type has no
+ * hazards in ATAK, such as a fire hydrant. Hazards already on a marker stay visible
+ */
+const hasHazardField = computed(() => {
+    const w = wasp.value;
+    if (w.kind === 'other') return !!OTHER_KINDS[w.fields.yamlCotType ?? '']?.hazard || !!w.hazards;
+    return ['structure', 'vehicle', 'hazard'].includes(w.kind);
+});
 
 /** What the hazard icon says: the hazards typed into the object, or for a hazard marker its own type */
 const hazardText = computed(() => {
