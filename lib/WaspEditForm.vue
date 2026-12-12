@@ -259,7 +259,6 @@ const WALLS = ['A', 'B', 'C', 'D'];
 const NO_SUBTYPE = 'None';
 
 const isStructure = computed(() => props.wasp.kind === 'structure');
-const hasHazards = computed(() => ['structure', 'vehicle', 'other'].includes(props.wasp.kind));
 
 /** An other marker: the kind it is now, which kinds it can change to, and the subtypes of the one chosen */
 const otherNow = props.wasp.kind === 'other' ? OTHER_KINDS[props.wasp.fields.yamlCotType ?? ''] : undefined;
@@ -269,6 +268,8 @@ const stateOptions = otherNow
 const stateLabel = ref(otherNow?.name ?? '');
 const chosenCotType = computed(() => stateOptions.find((o) => o.label === stateLabel.value)?.cotType ?? props.wasp.fields.yamlCotType ?? '');
 const subtypeOptions = computed(() => OTHER_KINDS[chosenCotType.value]?.subtypes ?? []);
+/** A structure and a vehicle have hazards, an other marker only when its type does, as in ATAK. Hazards already on it stay editable */
+const hasHazards = computed(() => ['structure', 'vehicle'].includes(props.wasp.kind) || (props.wasp.kind === 'other' && (!!OTHER_KINDS[chosenCotType.value]?.hazard || !!props.wasp.hazards)));
 const wasSubtype = props.wasp.fields.subtype;
 const subtypeLabel = ref(otherNow?.subtypes?.find((x) => x.id === wasSubtype)?.name ?? NO_SUBTYPE);
 // A subtype the chosen state does not have is dropped, as in ATAK

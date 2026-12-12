@@ -164,8 +164,8 @@ const triage = ref('UNKNOWN');
 const notes = ref<string | number | undefined>('');
 const hazards = ref<string | number | undefined>('');
 const counts = ref<BulkCounts>({ potential: 0, confirmed: 0, fatalPotential: 0, fatalConfirmed: 0 });
-/** The kinds that have a place for hazards and for victims, as in ATAK's panels */
-const hasHazards = computed(() => ['structure', 'vehicle'].includes(props.item.kind) || (props.item.kind === 'other'));
+/** The kinds that have a place for hazards and for victims, as in ATAK's panels. An other marker has them by its type, so not a fire hydrant */
+const hasHazards = computed(() => ['structure', 'vehicle'].includes(props.item.kind) || !!OTHER_KINDS[chosenCotType.value ?? '']?.hazard);
 const hasCounts = computed(() => ['structure', 'vehicle', 'shelter'].includes(props.item.kind) || !!OTHER_KINDS[chosenCotType.value ?? '']?.victims);
 const hasChoice = computed(() => ['structure', 'vehicle', 'shelter', 'hazard'].includes(props.item.kind) || stateOptions.length > 1);
 /** The picture follows the choices, as the marker will */
