@@ -17,6 +17,7 @@ import { WaspMapLabels } from './lib/map-labels.ts';
 import { useMapLabels } from './lib/settings.ts';
 import { isUnsupported } from './lib/schema.ts';
 import { BAR_KEY, COT_ROUTE, DETAIL_ROUTE, DRAW_TOOL_KEY, LIST_ROUTE, MENU_KEY, PALETTE_ROUTE, PLACE_KEY, RADIAL_KEY, SETTINGS_ROUTE, TAB_KEY } from './lib/constants.ts';
+import { useHostTime } from './lib/hostTime.ts';
 
 /** The house with a magnifier of Tabler's `home-search`, the same idea as ATAK's WASP button. Paths for a 24x24 canvas */
 const RADIAL_ICON = [
@@ -189,6 +190,7 @@ class WaspPlugin implements PluginInstance {
 
 const plugin: PluginStatic = {
     async install(_app: App, api: PluginAPI): Promise<PluginInstance> {
+        useHostTime(api);
         return new WaspPlugin(api);
     },
 };

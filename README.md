@@ -32,6 +32,7 @@ The WASP tab of a structure: the header with the damage level and the search sta
 ## Requirements
 The [TAK-NZ CloudTAK fork](https://github.com/TAK-NZ/CloudTAK). Without the pieces below the plugin still loads, and each feature that needs a missing piece is left out.
 * **The WASP detail reaches the browser** as `properties.extensions.wasp` (`api/common/detail-extensions.ts`). Without it the list is empty.
+* **Time settings** (`api.time`): the times of a report (`HH:mm` and the day, and the tooltip of its last update) are shown in the time zone and on the clock of the user's settings. Without it they are in the device's own zone and clock.
 * **Marker tabs** (`cotTabs`) add the WASP tab to a marker's page. Without it the plugin falls back to its own detail page and a button at the bottom of the map.
 * **Features of Data Syncs** (`feature.stream({ missions: true })`). CloudTAK stores a marker that ATAK's Data Sync plugin has filed in a Data Sync apart from the markers received live. On a host without the option, a marker leaves the list as soon as it is filed in a Data Sync. Only Data Syncs the user is subscribed to are read.
 * **Writing and removing features** (`feature.add`, `feature.remove(ids, { mission: true })`) for placing, editing and deleting, and `profile.creator` to credit a victim to the user.

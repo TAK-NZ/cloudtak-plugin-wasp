@@ -27,7 +27,7 @@
             />
             <span
                 class='ms-auto text-secondary small'
-                :title='wasp.updated?.toLocaleString()'
+                :title='updatedTitle'
             >
                 {{ ago(wasp.updated) }}<template v-if='wasp.updatedBy'> by {{ wasp.updatedBy }}</template>
             </span>
@@ -858,6 +858,7 @@ import WaspEntryBox from './WaspEntryBox.vue';
 import { levelName } from './floors.ts';
 import { useFloorNaming } from './settings.ts';
 import { ago, atakAgo, atakTime, damageOf, humanise, rescueState, typeLabel, victimState } from './labels.ts';
+import { hostTime } from './hostTime.ts';
 import { openRequests } from './filters.ts';
 import { latestSearch, searchStatus } from './search.ts';
 import { useNow } from './now.ts';
@@ -905,6 +906,8 @@ const syncProblem = computed(() => {
 /** The object after a change made here, until the stored copy has caught up with it */
 const changed = ref<WaspObject | undefined>();
 const wasp = computed(() => changed.value ?? props.report);
+// The full time, in the time zone and on the clock of the settings of the app when it has them
+const updatedTitle = computed(() => wasp.value.updated ? (hostTime(wasp.value.updated, 'full') ?? wasp.value.updated.toLocaleString()) : undefined);
 watch(() => props.report, () => { changed.value = undefined; });
 const now = useNow();
 const editable = canWrite(props.api);
