@@ -78,16 +78,28 @@ describe('summarise', () => {
         expect(sum.openRequests).toBe(2);
         expect(sum.closedRequests).toBe(2);
     });
+    it('counts the reports that hold open requests and live victims, which is what the filters count', () => {
+        const sum = summarise([
+            row('s1', { requests: [{ need: 'water' }, { need: 'lift' }], counts: { confirmedVictims: 3, potentialVictims: 0, confirmedCasualties: 0, potentialCasualties: 0 } }),
+            row('s2', { requests: [{ need: 'food', resolved: at('2026-01-01T10:00:00Z') }] }),
+            row('s3', { victims: [{ requests: [{ need: 'medic' }] } as never] }),
+        ]);
+        // Three open requests in two reports, and three victims in one
+        expect(sum.openRequests).toBe(3);
+        expect(sum.reportsWithOpenRequests).toBe(2);
+        expect(sum.liveVictims).toBe(3);
+        expect(sum.reportsWithLiveVictims).toBe(1);
+    });
 });
 describe('summaryLine', () => {
     it('is the line of the card and leaves out a part that is 0', () => {
-        const sum = { reports: 9, structures: 7, damage: {}, liveVictims: 3, fatalities: 0, openRequests: 2, closedRequests: 0 };
+        const sum = { reports: 9, structures: 7, damage: {}, liveVictims: 3, fatalities: 0, openRequests: 2, closedRequests: 0, reportsWithOpenRequests: 2, reportsWithLiveVictims: 2 };
         expect(summaryLine(sum)).toBe('7 structures · 3 live victims · 2 open requests');
         expect(summaryLine({ ...sum, structures: 1, liveVictims: 0, openRequests: 1 })).toBe('1 structure · 1 open request');
     });
     it('falls back to the number of reports for reports that are none of those', () => {
-        expect(summaryLine({ reports: 2, structures: 0, damage: {}, liveVictims: 0, fatalities: 0, openRequests: 0, closedRequests: 0 })).toBe('2 reports');
-        expect(summaryLine({ reports: 0, structures: 0, damage: {}, liveVictims: 0, fatalities: 0, openRequests: 0, closedRequests: 0 })).toBe('');
+        expect(summaryLine({ reports: 2, structures: 0, damage: {}, liveVictims: 0, fatalities: 0, openRequests: 0, closedRequests: 0, reportsWithOpenRequests: 0, reportsWithLiveVictims: 0 })).toBe('2 reports');
+        expect(summaryLine({ reports: 0, structures: 0, damage: {}, liveVictims: 0, fatalities: 0, openRequests: 0, closedRequests: 0, reportsWithOpenRequests: 0, reportsWithLiveVictims: 0 })).toBe('');
     });
 });
 describe('unreadable', () => {

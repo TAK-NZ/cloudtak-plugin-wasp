@@ -23,8 +23,8 @@
             </div>
             <div class='small text-secondary'>
                 <strong class='text-reset'>{{ summary.structures }}</strong> {{ summary.structures === 1 ? 'structure' : 'structures' }}
-                · Victims: <strong class='text-reset'>{{ summary.liveVictims }}</strong> live<span v-if='summary.fatalities'>, {{ summary.fatalities }} fatal</span>
-                · Requests: <strong class='text-reset'>{{ summary.openRequests }}</strong> open<span v-if='summary.closedRequests'>, {{ summary.closedRequests }} resolved</span>
+                · Victims: <strong class='text-reset'>{{ summary.liveVictims }}</strong> live<span v-if='summary.reportsWithLiveVictims && summary.reportsWithLiveVictims !== summary.liveVictims'> in {{ inReports(summary.reportsWithLiveVictims) }}</span><span v-if='summary.fatalities'>, {{ summary.fatalities }} fatal</span>
+                · Requests: <strong class='text-reset'>{{ summary.openRequests }}</strong> open<span v-if='summary.reportsWithOpenRequests && summary.reportsWithOpenRequests !== summary.openRequests'> in {{ inReports(summary.reportsWithOpenRequests) }}</span><span v-if='summary.closedRequests'>, {{ summary.closedRequests }} resolved</span>
             </div>
         </div>
     </div>
@@ -34,4 +34,5 @@ import { DAMAGE_ORDER, damageOf } from './labels.ts';
 import type { Summary } from './event-reports.ts';
 /** The counts of a set of reports: structures by damage level, live victims and open requests */
 defineProps<{ title: string; summary: Summary }>();
+const inReports = (n: number): string => `${n} ${n === 1 ? 'report' : 'reports'}`;
 </script>
