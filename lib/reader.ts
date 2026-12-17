@@ -147,7 +147,7 @@ export function appReader(api: PluginAPI, remote: ApiReports, pollMs: number = A
             const timer = setInterval(() => {
                 for (const m of missions) {
                     if (subscribed?.has(m.guid)) continue;
-                    void remote.read(m, 0).then((g) => { remoteGroups.set(m.guid, g); emit(); });
+                    void remote.read(m, pollMs / 2).then((g) => { remoteGroups.set(m.guid, g); emit(); });
                 }
             }, pollMs);
             return () => {
@@ -176,7 +176,7 @@ export function boardReader(remote: ApiReports, pollMs: number = API_POLL_MS): R
             };
             emit();
             load();
-            const timer = setInterval(() => load(0), pollMs);
+            const timer = setInterval(() => load(pollMs / 2), pollMs);
             return () => {
                 stopped = true;
                 clearInterval(timer);
