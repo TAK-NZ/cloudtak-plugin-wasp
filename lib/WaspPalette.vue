@@ -18,20 +18,143 @@
                 :description='`The marker goes to ${at[1].toFixed(5)}, ${at[0].toFixed(5)}, the place you chose on the map.`'
             />
             <!-- A WASP marker is always filed in a Data Sync, never broadcast -->
-            <div class='card card-body py-2 mb-2'>
-                <TablerEnum
-                    v-if='writable.length'
-                    v-model='syncLabel'
-                    label='Filed in Data Sync'
-                    description='Every marker you place goes into this Data Sync, and is not broadcast.'
-                    :options='syncLabels'
-                />
-                <TablerInlineAlert
-                    v-else
-                    severity='warning'
-                    title='No Data Sync'
-                    description='You are not subscribed to a Data Sync you can add to. Subscribe to the incident&apos;s Data Sync first, then come back.'
-                />
+            <div
+                class='card card-body py-2 mb-2'
+                style='flex: none; height: auto'
+            >
+                <template v-if='events.length'>
+                    <label
+                        class='form-label mb-1'
+                        for='wasp-event'
+                    >File for Event</label>
+                    <select
+                        id='wasp-event'
+                        v-model='eventId'
+                        class='form-select mb-2'
+                    >
+                        <option value=''>
+                            No Event
+                        </option>
+                        <option
+                            v-for='event in events'
+                            :key='event.id'
+                            :value='event.id'
+                            v-text='event.name'
+                        />
+                    </select>
+                </template>
+                <template v-if='filing.state === "ready"'>
+                    <div class='form-label mb-1'>
+                        Filed in Data Sync
+                    </div>
+                    <div class='d-flex align-items-center gap-2'>
+                        <DataSyncBadge
+                            :guid='filing.mission'
+                            :name='nameOf(filing.mission)'
+                        />
+                        <span
+                            v-if='filing.active'
+                            class='badge bg-green-lt'
+                        >Active</span>
+                    </div>
+                    <div class='form-hint mt-1'>
+                        Every marker you place goes into this Data Sync, and is not broadcast.
+                    </div>
+                </template>
+                <template v-else-if='filing.state === "choose"'>
+                    <TablerInlineAlert
+                        v-if='filing.reason === "active-not-in-event"'
+                        class='mb-2'
+                        severity='info'
+                        title='Your active Data Sync is not one of this Event&apos;s'
+                        :description='`Choose one of the Event&apos;s Data Syncs. The marker is not filed in ${nameOf(activeGuid)}.`'
+                    />
+                    <TablerInlineAlert
+                        v-else-if='filing.reason === "event-none-active"'
+                        class='mb-2'
+                        severity='info'
+                        title='None of this Event&apos;s Data Syncs is active'
+                        description='Choose one of them to file the marker in.'
+                    />
+                    <TablerInlineAlert
+                        v-else
+                        class='mb-2'
+                        severity='warning'
+                        title='You have no active Data Sync'
+                        description='Choose one to file the marker in, or make one. Making a Data Sync active is done in the Data Syncs menu.'
+                    />
+                    <label
+                        class='form-label mb-1'
+                        for='wasp-sync'
+                    >Filed in Data Sync</label>
+                    <select
+                        id='wasp-sync'
+                        v-model='picked'
+                        class='form-select'
+                    >
+                        <option
+                            value=''
+                            disabled
+                        >
+                            Choose a Data Sync
+                        </option>
+                        <option
+                            v-for='m in filing.options'
+                            :key='m.guid'
+                            :value='m.guid'
+                            v-text='nameOf(m.guid)'
+                        />
+                    </select>
+                    <div
+                        v-if='filing.reason === "none-active"'
+                        class='mt-2 mb-2'
+                    >
+                        <button
+                            type='button'
+                            class='btn btn-sm btn-outline-secondary'
+                            @click='router.push("/menu/missions/new")'
+                        >
+                            Create a Data Sync
+                        </button>
+                    </div>
+                </template>
+                <template v-else-if='filing.state === "event-no-sync"'>
+                    <TablerInlineAlert
+                        class='mb-2'
+                        severity='warning'
+                        title='This Event has no Data Sync'
+                        description='A marker has to be filed in one. Make one from the Event, or add one that exists, on the Event&apos;s page.'
+                    />
+                    <button
+                        type='button'
+                        class='btn btn-sm btn-primary mb-2'
+                        @click='router.push(`/event/${encodeURIComponent(eventId)}/details`)'
+                    >
+                        Open the Event
+                    </button>
+                </template>
+                <template v-else-if='filing.state === "event-no-access"'>
+                    <TablerInlineAlert
+                        severity='warning'
+                        title='You cannot add to this Event&apos;s Data Syncs'
+                        description='Subscribe to one of them with a role that can add to it, then come back.'
+                    />
+                </template>
+                <template v-else>
+                    <TablerInlineAlert
+                        class='mb-2'
+                        severity='warning'
+                        title='No Data Sync'
+                        description='You are not subscribed to a Data Sync you can add to. Subscribe to the incident&apos;s Data Sync first, then come back.'
+                    />
+                    <button
+                        type='button'
+                        class='btn btn-sm btn-outline-secondary mb-2'
+                        @click='router.push("/menu/missions/new")'
+                    >
+                        Create a Data Sync
+                    </button>
+                </template>
                 <TablerToggle
                     class='mt-2'
                     :model-value='askDetails'
@@ -199,7 +322,7 @@
 <script setup lang='ts'>
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
-import { TablerEnum, TablerInput, TablerInlineAlert, TablerToggle } from '@tak-ps/vue-tabler';
+import { TablerInput, TablerInlineAlert, TablerToggle } from '@tak-ps/vue-tabler';
 import type { PluginAPI } from '@tak-ps/cloudtak';
 import MenuTemplate from './MenuTemplate.vue';
 import { IconChevronDown, IconChevronRight } from '@tabler/icons-vue';
@@ -211,6 +334,11 @@ import type { PaletteItem, PaletteSet } from './palette.ts';
 import { newObject } from './create.ts';
 import type { PlacementDetails } from './create.ts';
 import { canCreate, drawOf, missionsOf } from './host.ts';
+import DataSyncBadge from './DataSyncBadge.vue';
+import { resolveFiling } from './filing.ts';
+import { listEvents } from './events.ts';
+import { server } from './server.ts';
+import type { EventChoice } from './source.ts';
 import type { HostMission } from './host.ts';
 import { saveSetting, useSetting } from './settings.ts';
 import { everyWaspObject } from './state.ts';
@@ -226,45 +354,44 @@ const at = computed<[number, number] | undefined>(() => {
 });
 const supported = canCreate(props.api);
 
-/** What this device remembers: the Data Sync, the markers placed last and the sets switched off */
-const syncSetting = useSetting<string>('datasync', '');
+/** What this device remembers: the Event the markers are for, the markers placed last and the sets switched off */
+const eventSetting = useSetting<string>('palette-event', '');
 const favourites = useSetting<string[]>('favourites', []);
 const off = useSetting<string[]>('sets-off', []);
-
 const missions = ref<HostMission[]>([]);
+const events = ref<EventChoice[]>([]);
 let subscription: { unsubscribe(): void } | undefined;
-onMounted(() => {
+onMounted(async () => {
     subscription = missionsOf(props.api)?.subscribed().subscribe({ next: (list) => { missions.value = list; } });
+    try {
+        // An Event that has ended takes no new markers. One that has no Data Sync is still offered, to make one for it
+        events.value = (await listEvents(server, { all: true })).filter((e) => e.active);
+    } catch {
+        // A server without Events leaves the choice out, and the marker goes to the active Data Sync
+    }
 });
 onBeforeUnmount(() => subscription?.unsubscribe());
-
 /** Only a Data Sync the user can add to is offered */
 const writable = computed(() => missions.value.filter((m) => m.writable));
-/** The names, told apart by a piece of the GUID when two Data Syncs are called the same */
-const syncLabels = computed(() => {
-    const counts = new Map<string, number>();
-    for (const m of writable.value) counts.set(m.name, (counts.get(m.name) ?? 0) + 1);
-    return writable.value.map((m) => ((counts.get(m.name) ?? 0) > 1 ? `${m.name} (${m.guid.slice(0, 4)})` : m.name));
+const nameOf = (guid: string | undefined): string => {
+    const name = missions.value.find((m) => m.guid === guid)?.name ?? events.value.flatMap((e) => e.missions).find((m) => m.guid === guid)?.name ?? guid ?? '';
+    // Two Data Syncs with the same name are told apart by a piece of the GUID
+    const same = missions.value.filter((m) => m.name === name);
+    return same.length > 1 && guid ? `${name} (${guid.slice(0, 4)})` : name;
+};
+/** The Event the marker is for. One that is gone or has ended is no Event */
+const eventId = computed<string>({
+    get: () => (events.value.some((e) => e.id === eventSetting.value) ? eventSetting.value : ''),
+    set: (id) => saveSetting('palette-event', id),
 });
-
-/** The Data Sync to file in: the one chosen on this device, else the active one, else the only one there is */
-const sync = computed<string | undefined>(() => {
-    const ok = (guid: string | undefined) => (guid && writable.value.some((m) => m.guid === guid) ? guid : undefined);
-    return ok(syncSetting.value)
-        ?? ok(missionsOf(props.api)?.active())
-        ?? (writable.value.length === 1 ? writable.value[0].guid : undefined);
-});
-const syncLabel = computed({
-    get: () => {
-        const at = writable.value.findIndex((m) => m.guid === sync.value);
-        return at >= 0 ? syncLabels.value[at] : '';
-    },
-    set: (label: string) => {
-        const at = syncLabels.value.indexOf(label);
-        if (at >= 0) saveSetting('datasync', writable.value[at].guid);
-    },
-});
-
+const chosenEvent = computed(() => events.value.find((e) => e.id === eventId.value));
+/** The Data Sync the app has made active */
+const activeGuid = computed<string | undefined>(() => missionsOf(props.api)?.active());
+/** The Data Sync the user chose here, because none was active. It lasts until the menu is left */
+const picked = ref('');
+const filing = computed(() => resolveFiling({ event: chosenEvent.value, writable: writable.value, active: activeGuid.value, picked: picked.value || undefined }));
+/** The Data Sync to file in, once it is known */
+const sync = computed<string | undefined>(() => (filing.value.state === 'ready' ? filing.value.mission : undefined));
 const search = ref<string | number | undefined>('');
 const query = computed(() => String(search.value ?? '').trim().toLowerCase());
 const managing = ref(false);
