@@ -7,6 +7,7 @@
   "main": "index.ts",
   "scripts": {
     "lint": "cd ../.. && npx eslint --config eslint.config.js plugins/cloudtak-plugin-wasp",
-    "check": "cd ../.. && npx vue-tsc"
+    "check": "cd ../.. && npx vue-tsc",
+    "test": "cd ../.. && npx vitest run plugins/cloudtak-plugin-wasp"
   }
 }
