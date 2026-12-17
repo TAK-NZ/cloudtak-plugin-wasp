@@ -45,6 +45,13 @@
             :title='`${unread.error} of ${unread.total} Data Syncs could not be read`'
             description='Their reports are not counted. They are read again shortly.'
         />
+        <!-- Where the person who looks at the reports of an Event looks for what is asked of them, and can resolve it -->
+        <WaspEventRequests
+            :api='api'
+            :reader='reader'
+            :event='event'
+            @open='open'
+        />
         <TablerLoading
             v-if='loading'
             desc='Loading WASP reports'
@@ -180,9 +187,11 @@
 </template>
 <script setup lang='ts'>
 import { computed, ref } from 'vue';
+import type { PluginAPI } from '@tak-ps/cloudtak';
 import { TablerInlineAlert, TablerLoading } from '@tak-ps/vue-tabler';
 import { IconChevronDown, IconChevronRight } from '@tabler/icons-vue';
 import DataSyncBadge from './DataSyncBadge.vue';
+import WaspEventRequests from './WaspEventRequests.vue';
 import WaspReportCard from './WaspReportCard.vue';
 import WaspSummary from './WaspSummary.vue';
 import { missionsOf, summarise, summaryLine } from './event-reports.ts';
@@ -200,6 +209,7 @@ const MODE_KEY = 'event-mode';
 const FILTERS_HERE = FILTERS.filter((f) => f.key !== 'mine');
 /** The WASP tab on the page of an Event: the reports of its Data Syncs, merged or one Data Sync at a time */
 const props = defineProps<{
+    api: PluginAPI;
     reader: Reader;
     event: { id: string; missions?: ReadonlyArray<{ guid: string; name: string }> };
     /** Open the page of a report */

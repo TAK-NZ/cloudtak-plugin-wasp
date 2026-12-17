@@ -25,7 +25,7 @@ function readerOf(list: Group[]) {
     const watch = vi.fn((_missions: unknown, on: (g: Group[]) => void) => { on(list); return stop; });
     return { reader: { watch } as unknown as Reader, watch, stop };
 }
-const mountTab = (reader: Reader, missions = [A, B, C], open = vi.fn()) => mount(WaspEventTab, { props: { reader, event: { id: 'e1', missions }, open } });
+const mountTab = (reader: Reader, missions = [A, B, C], open = vi.fn()) => mount(WaspEventTab, { props: { api: {} as unknown as PluginAPI, reader, event: { id: 'e1', missions }, open } });
 beforeEach(() => saveSetting('event-mode', 'merged'));
 describe('WaspEventTab', () => {
     it('shows the reports of the Event merged by default, a report of two Data Syncs once, with the Data Sync of each', async () => {
@@ -39,6 +39,15 @@ describe('WaspEventTab', () => {
         expect(wrapper.text()).toContain('3 structures');
         expect(wrapper.text()).toContain('NEL-USAR-1');
         expect(wrapper.text()).toContain('NEL-Welfare');
+    });
+    it('lists the open requests of the Event at the top, where they can be resolved', async () => {
+        const withRequest = groups();
+        withRequest[0].rows.push(row('u3', { callsign: 'S-003', requests: [{ uid: 'r1', need: 'Water', notes: 'For 12 people' }] }, 'aaaa'));
+        const wrapper = mountTab(readerOf(withRequest).reader);
+        await flushPromises();
+        expect(wrapper.text()).toContain('WASP Requests');
+        expect(wrapper.text().indexOf('WASP Requests')).toBeLessThan(wrapper.text().indexOf('Reports of the Event'));
+        expect(wrapper.text()).toContain('For 12 people');
     });
     it('says that a Data Sync is not visible, not that it holds nothing', async () => {
         const wrapper = mountTab(readerOf(groups()).reader);

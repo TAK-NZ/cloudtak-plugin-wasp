@@ -21,6 +21,7 @@ export const API_MAX_AGE_MS = 30_000;
 export const API_POLL_MS = 60_000;
 interface ApiFeature {
     id?: unknown;
+    path?: unknown;
     properties?: Record<string, unknown>;
     geometry?: unknown;
 }
@@ -30,7 +31,7 @@ export function rowsOfFeatures(guid: string, list: readonly ApiFeature[]): WaspR
     for (const f of list) {
         if (typeof f?.id !== 'string' || !f.properties || !hasWasp({ properties: f.properties } as unknown as DBFeature)) continue;
         const row = toRow({ id: f.id, properties: f.properties, geometry: f.geometry, mission: guid } as unknown as DBFeature);
-        if (row && 'wasp' in row) rows.push(row);
+        if (row && 'wasp' in row) rows.push({ ...row, source: { path: typeof f.path === 'string' ? f.path : '/', properties: f.properties, geometry: f.geometry } });
     }
     return rows;
 }
@@ -40,9 +41,15 @@ export class ApiReports {
     private now: () => number;
     private cache = new Map<string, { at: number; group: Group }>();
     private inflight = new Map<string, Promise<Group>>();
+    private listeners = new Set<(group: Group) => void>();
     constructor(server: ServerHost, now: () => number = Date.now) {
         this.server = server;
         this.now = now;
+    }
+    /** Told every time a Data Sync is read, so everything that shows it follows a change that was made here */
+    subscribe(listener: (group: Group) => void): () => void {
+        this.listeners.add(listener);
+        return () => this.listeners.delete(listener);
     }
     /** The last answer for a Data Sync, if any, without reading */
     cached(guid: string): Group | undefined {
@@ -57,6 +64,7 @@ export class ApiReports {
         const p = this.fetchGroup(mission).then((group) => {
             // An answer that says "not readable" or fails is kept too, so a board of many Events does not ask again at once
             this.cache.set(mission.guid, { at: this.now(), group });
+            for (const listener of this.listeners) listener(group);
             return group;
         }).finally(() => this.inflight.delete(mission.guid));
         this.inflight.set(mission.guid, p);
@@ -88,6 +96,8 @@ export type OnGroups = (groups: Group[]) => void;
 export interface Reader {
     /** Watch the Data Syncs. The callback runs when anything changes, and once at the start. The result stops the watch */
     watch(missions: readonly EventMission[], onGroups: OnGroups): () => void;
+    /** Read a Data Sync from the server again at once, after a change was sent to it. The watches follow */
+    refresh?(mission: EventMission): Promise<void>;
 }
 /** The rows of the local features that are filed in one Data Sync */
 function localRows(list: readonly DBFeature[]): Map<string, WaspRow[]> {
@@ -110,6 +120,9 @@ function localRows(list: readonly DBFeature[]): Map<string, WaspRow[]> {
  */
 export function appReader(api: PluginAPI, remote: ApiReports, pollMs: number = API_POLL_MS): Reader {
     return {
+        refresh: async (mission) => {
+            await remote.read(mission, 0);
+        },
         watch(missions, onGroups) {
             let live: Map<string, WaspRow[]> | undefined;
             let subscribed: Set<string> | undefined;
@@ -144,6 +157,12 @@ export function appReader(api: PluginAPI, remote: ApiReports, pollMs: number = A
             });
             // A host that cannot tell the Data Syncs of the user has none subscribed, so everything is read over the API
             if (!subs) { subscribed = new Set(); emit(); }
+            // A read made anywhere, such as after a request was resolved, shows at once
+            const follow = remote.subscribe((g) => {
+                if (!missions.some((m) => m.guid === g.guid)) return;
+                remoteGroups.set(g.guid, g);
+                emit();
+            });
             const timer = setInterval(() => {
                 for (const m of missions) {
                     if (subscribed?.has(m.guid)) continue;
@@ -153,6 +172,7 @@ export function appReader(api: PluginAPI, remote: ApiReports, pollMs: number = A
             return () => {
                 stopped = true;
                 clearInterval(timer);
+                follow();
                 feat.unsubscribe();
                 subs?.unsubscribe();
             };
@@ -162,6 +182,9 @@ export function appReader(api: PluginAPI, remote: ApiReports, pollMs: number = A
 /** The reader of the Event Board page: every Data Sync over the API */
 export function boardReader(remote: ApiReports, pollMs: number = API_POLL_MS): Reader {
     return {
+        refresh: async (mission) => {
+            await remote.read(mission, 0);
+        },
         watch(missions, onGroups) {
             let stopped = false;
             const groups = new Map<string, Group>();
@@ -174,12 +197,18 @@ export function boardReader(remote: ApiReports, pollMs: number = API_POLL_MS): R
                     void remote.read(m, maxAge).then((g) => { groups.set(m.guid, g); emit(); });
                 }
             };
+            const follow = remote.subscribe((g) => {
+                if (!missions.some((m) => m.guid === g.guid)) return;
+                groups.set(g.guid, g);
+                emit();
+            });
             emit();
             load();
             const timer = setInterval(() => load(pollMs / 2), pollMs);
             return () => {
                 stopped = true;
                 clearInterval(timer);
+                follow();
             };
         },
     };

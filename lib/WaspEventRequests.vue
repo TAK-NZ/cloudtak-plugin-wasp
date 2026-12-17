@@ -118,12 +118,6 @@
                 </div>
             </div>
         </div>
-        <div
-            v-if='open.length && !anyResolvable'
-            class='small text-secondary pb-2'
-        >
-            Requests are resolved in the app, in a Data Sync you are subscribed to.
-        </div>
     </PropertySection>
 </template>
 <script setup lang='ts'>
@@ -133,6 +127,8 @@ import { IconAlertTriangle, IconCircleCheck } from '@tabler/icons-vue';
 import PropertySection from '../../../src/components/CloudTAK/util/PropertySection.vue';
 import DataSyncBadge from './DataSyncBadge.vue';
 import { resolveRequest } from './edit.ts';
+import { resolveRequestOverApi } from './resolve-remote.ts';
+import { server } from './server.ts';
 import { missionsOf } from './event-reports.ts';
 import { canWrite } from './host.ts';
 import { ago } from './labels.ts';
@@ -162,15 +158,18 @@ const showResolved = ref(false);
 const shown = computed(() => (showResolved.value ? requests.value : open.value));
 const keyOf = (r: EventRequest): string => `${r.reportId}:${r.uid ?? r.title}`;
 const dataSyncOf = (guid: string | undefined) => missions.value.find((m) => m.guid === guid);
+const rowOf = (r: EventRequest) => merged.value.find((m) => m.row.id === r.reportId)?.row;
+/** The report is a marker of this device: it was read from the local features of a Data Sync the user is subscribed to */
+const isLocal = (r: EventRequest): boolean => groups.value.some((g) => g.local && g.guid === r.mission);
 /**
- * A request can be resolved from here when the app can change markers and the report was read from the local features. A report
- * read over the API is not a marker of this device, so it is changed from the app after subscribing to its Data Sync
+ * A request can be resolved from here when its report can be changed: as a marker of this device when the app can change
+ * markers, and over the API for a report read from the server, which has the feature to change. The server checks the role
+ * of the user in the Data Sync
  */
 function canResolve(r: EventRequest): boolean {
-    if (!r.uid || r.resolved || !canWrite(props.api)) return false;
-    return groups.value.some((g) => g.local && g.guid === r.mission);
+    if (!r.uid || r.resolved) return false;
+    return isLocal(r) ? canWrite(props.api) : !!rowOf(r)?.source && !!r.mission;
 }
-const anyResolvable = computed(() => open.value.some(canResolve));
 const confirming = ref<string | undefined>();
 const saving = ref<string | undefined>();
 const error = ref('');
@@ -183,7 +182,14 @@ async function resolve(r: EventRequest) {
     saving.value = keyOf(r);
     error.value = '';
     try {
-        await resolveRequest(props.api, r.reportId, r.uid);
+        const row = rowOf(r);
+        if (isLocal(r)) {
+            await resolveRequest(props.api, r.reportId, r.uid);
+        } else if (row && r.mission) {
+            await resolveRequestOverApi(props.api, server, r.mission, row, r.uid);
+            // The server has the change, and every part that shows the Data Sync reads it again
+            await props.reader.refresh?.({ guid: r.mission, name: dataSyncOf(r.mission)?.name ?? r.mission });
+        }
         confirming.value = undefined;
     } catch (err) {
         error.value = err instanceof Error ? err.message : String(err);

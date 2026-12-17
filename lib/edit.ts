@@ -40,33 +40,34 @@ function attrs(el: Rec): Rec {
 
 
 /** The user's callsign, which ATAK shows as the one who resolved or updated */
-async function callsignOf(api: PluginAPI): Promise<string> {
+export async function callsignOf(api: PluginAPI): Promise<string> {
     try {
         return String((await api.profile.get('tak_callsign')) || 'CloudTAK');
     } catch {
         return 'CloudTAK';
     }
 }
-
+/** A marker as it is written: the part of a feature that a change keeps and sends back */
+export interface EditableFeature {
+    id: string;
+    path: string;
+    properties: Rec;
+    geometry: unknown;
+}
+type Change = (object: Rec, now: number, by: string, properties: Rec, kind: string) => Rec | void;
 /**
- * Change one object of the feature and send it. `change` gets the object's element (`<structure>`, `<vehicle>`...), and
- * returns the victim element it changed, if it changed one
+ * Make a change on a copy of a marker, which is how every change is made, here or over the API. `change` gets the object's
+ * element (`<structure>`, `<vehicle>`...), and returns the victim element it changed, if it changed one. The marker is not
+ * touched: the changed copy comes back
  */
-async function edit(api: PluginAPI, id: string, change: (object: Rec, now: number, by: string, properties: Rec, kind: string) => Rec | void): Promise<Rec> {
-    const feature = await currentFeature(api, id);
-    if (!feature) throw new EditError('This marker is no longer on the map');
-
+export function changeFeature(feature: { id: string; path: string; properties: unknown; geometry: unknown }, change: Change, by: string, now = Date.now()): EditableFeature {
     // Work on a copy, the stored feature is the host's
     const properties = JSON.parse(JSON.stringify(feature.properties)) as Rec;
     const wasp = isRec(properties.extensions) && isRec(properties.extensions.wasp) ? properties.extensions.wasp : undefined;
     const kind = wasp && KINDS.find((k) => isRec(wasp[k]));
     if (!wasp || !kind) throw new EditError('This marker has no WASP report');
     const object = wasp[kind] as Rec;
-
-    const now = Date.now();
-    const by = await callsignOf(api);
     const victim = change(object, now, by, properties, kind);
-
     const a = attrs(object);
     a.lastUpdateMillis = String(now);
     a.lastUpdateCallsign = by;
@@ -77,17 +78,16 @@ async function edit(api: PluginAPI, id: string, change: (object: Rec, now: numbe
     }
     // The event time of the CoT, so the TAK Server and the other clients see this as newer than the last copy
     properties.time = new Date(now).toISOString();
-
-    await writeFeature(api, {
-        id: feature.id,
-        type: 'Feature',
-        path: feature.path,
-        properties,
-        geometry: feature.geometry,
-    });
-    return properties;
+    return { id: feature.id, path: feature.path, properties, geometry: feature.geometry };
 }
-
+/** Change one marker of the map and send it */
+async function edit(api: PluginAPI, id: string, change: Change): Promise<Rec> {
+    const feature = await currentFeature(api, id);
+    if (!feature) throw new EditError('This marker is no longer on the map');
+    const changed = changeFeature(feature, change, await callsignOf(api));
+    await writeFeature(api, { id: changed.id, type: 'Feature', path: changed.path, properties: changed.properties, geometry: changed.geometry });
+    return changed.properties;
+}
 /** What the object reads as after a change, so the page can show it before the stored copy comes back */
 function reread(properties: Rec): WaspObject | undefined {
     const parsed = parseWasp(properties);
@@ -160,9 +160,9 @@ export async function exitSearch(api: PluginAPI, id: string, status: 'COMPLETE' 
     return reread(properties);
 }
 
-/** Resolve an open request of an object, or of a victim in it. ATAK sets the resolver and the time, and nothing else */
-export async function resolveRequest(api: PluginAPI, id: string, requestUid: string): Promise<void> {
-    await edit(api, id, (object, now, by) => {
+/** The change that resolves an open request of an object, or of a victim in it. ATAK sets the resolver and the time, and nothing else */
+export function resolveChange(requestUid: string): Change {
+    return (object, now, by) => {
         const holders: { requests: Rec[]; victim?: Rec }[] = [
             { requests: list(isRec(object.requests) ? object.requests.request : undefined) },
             ...list(isRec(object.victims) ? object.victims.victim : undefined).map((victim) => ({
@@ -180,9 +180,12 @@ export async function resolveRequest(api: PluginAPI, id: string, requestUid: str
             return holder.victim;
         }
         throw new EditError('This request is no longer on the marker');
-    });
+    };
 }
-
+/** Resolve an open request of a marker on the map */
+export async function resolveRequest(api: PluginAPI, id: string, requestUid: string): Promise<void> {
+    await edit(api, id, resolveChange(requestUid));
+}
 /**
  * A victim's callsign starts with a code for its state (`CV.ORG.006` is a confirmed victim, `RV.ORG.006` the same one
  * rescued). ATAK renames the victim when the state changes and keeps the rest, which is the local ID prefix and the number
