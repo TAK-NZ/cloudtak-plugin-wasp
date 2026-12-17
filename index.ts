@@ -21,6 +21,8 @@ import { useHostTime } from './lib/hostTime.ts';
 import { addEventParts } from './lib/eventParts.ts';
 import { appReader } from './lib/reader.ts';
 import { apiReports } from './lib/shared.ts';
+import { listenForOpens } from './lib/map-link.ts';
+import { openReport } from './lib/openReport.ts';
 
 /** The house with a magnifier of Tabler's `home-search`, the same idea as ATAK's WASP button. Paths for a 24x24 canvas */
 const RADIAL_ICON = [
@@ -50,6 +52,7 @@ class WaspPlugin implements PluginInstance {
     private barShown = false;
     private labels?: WaspMapLabels;
     private undoEventParts?: () => void;
+    private stopListening?: () => void;
 
     constructor(api: PluginAPI) {
         this.api = api;
@@ -111,6 +114,8 @@ class WaspPlugin implements PluginInstance {
         } catch (err) {
             console.warn('[wasp] This CloudTAK cannot add a part of the Event page', err);
         }
+        // The Event Board page opens a report in this tab, when it is the map tab that is open, instead of in a new one
+        this.stopListening = listenForOpens((uid) => openReport(this.api, uid));
         const tabs = tabsOf(this.api);
         // A button on the menu of a place on the map (a long press or a right click), next to the one that makes a marker
         if (canCreate(this.api)) {
@@ -161,6 +166,8 @@ class WaspPlugin implements PluginInstance {
         this.labels = undefined;
         this.undoEventParts?.();
         this.undoEventParts = undefined;
+        this.stopListening?.();
+        this.stopListening = undefined;
         tabsOf(this.api)?.remove(TAB_KEY);
         radialOf(this.api)?.remove(RADIAL_KEY);
         radialOf(this.api)?.removePlace?.(PLACE_KEY);
