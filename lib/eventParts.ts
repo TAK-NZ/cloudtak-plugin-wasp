@@ -23,7 +23,7 @@ export function addEventParts(api: PluginAPI, reader: Reader): () => void {
         label: 'WASP',
         icon: IconHomeSearch,
         match: (event) => missionsOf(event as EventProp).length > 0,
-        component: wrap<EventProp>('WaspEventTab', 'event', (event) => h(WaspEventTab, { reader, event, open })),
+        component: wrap<EventProp>('WaspEventTab', 'event', (event) => h(WaspEventTab, { api, reader, event, open })),
     });
     // A CloudTAK with the tab but not the row of a card keeps the tab
     let removeRow = (): void => undefined;

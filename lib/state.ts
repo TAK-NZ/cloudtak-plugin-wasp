@@ -27,6 +27,8 @@ export interface WaspRow {
     mission?: string;
     /** Whether the Data Sync has the marker. Only the TAK-NZ fork of CloudTAK reports it */
     sync?: SyncState;
+    /** For a report read over the API: the feature as the server sent it, which a change is made on and sent back */
+    source?: { path: string; properties: Record<string, unknown>; geometry: unknown };
 }
 
 export interface Unsupported {

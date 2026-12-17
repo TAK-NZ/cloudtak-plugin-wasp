@@ -1,8 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { flushPromises, mount } from '@vue/test-utils';
-const state = vi.hoisted(() => ({ canWrite: true, resolve: vi.fn() }));
+const state = vi.hoisted(() => ({ canWrite: true, resolve: vi.fn(), remote: vi.fn() }));
 vi.mock('../lib/server.ts', () => ({ server: { origin: () => 'https://cot.test', token: async () => 'tok', fetch: vi.fn() } }));
 vi.mock('../lib/edit.ts', () => ({ resolveRequest: state.resolve }));
+vi.mock('../lib/resolve-remote.ts', () => ({ resolveRequestOverApi: state.remote }));
 vi.mock('../lib/host.ts', async (original) => ({ ...(await original<typeof import('../lib/host.ts')>()), canWrite: () => state.canWrite }));
 import WaspEventRequests from '../lib/WaspEventRequests.vue';
 import type { Group } from '../lib/event-reports.ts';
@@ -11,7 +12,7 @@ import type { WaspRow } from '../lib/state.ts';
 import type { WaspObject } from '../lib/schema.ts';
 import type { PluginAPI } from '@tak-ps/cloudtak';
 const wasp = (over: Partial<WaspObject>): WaspObject => ({ kind: 'structure', fields: {}, requests: [], searches: [], floors: [], victims: [], warnings: [], ...over });
-const row = (id: string, callsign: string, over: Partial<WaspObject>, mission: string): WaspRow => ({ id, callsign, wasp: wasp(over), mission });
+const row = (id: string, callsign: string, over: Partial<WaspObject>, mission: string, source?: boolean): WaspRow => ({ id, callsign, wasp: wasp(over), mission, ...(source ? { source: { path: '/', properties: {}, geometry: {} } } : {}) });
 const A = { guid: 'aaaa', name: 'NEL-USAR-1' };
 const B = { guid: 'bbbb', name: 'NEL-Welfare' };
 const done = new Date('2026-01-01T10:00:00Z');
@@ -38,6 +39,7 @@ const buttons = (w: Awaited<ReturnType<typeof section>>, text: string) => w.find
 beforeEach(() => {
     state.canWrite = true;
     state.resolve.mockReset();
+    state.remote.mockReset();
 });
 describe('WaspEventRequests', () => {
     it('lists the open requests with what they ask for, the report they are on and the Data Sync, the longest waiting first', async () => {
@@ -86,10 +88,35 @@ describe('WaspEventRequests', () => {
         await flushPromises();
         expect(w.text()).toContain('This marker is no longer on the map');
     });
-    it('has no Resolve button for reports that were read over the API, and says where to resolve them', async () => {
+    it('resolves a report that was read over the API through the server, and reads the Data Sync again', async () => {
+        const refresh = vi.fn(async () => undefined);
+        const api2 = groups(false);
+        api2[0].rows = api2[0].rows.map((r) => ({ ...r, source: { path: '/', properties: {}, geometry: {} } }));
+        const w = mount(WaspEventRequests, { props: { api, reader: { ...reader(api2), refresh }, event: { id: 'e1', missions: [A, B] } } });
+        await flushPromises();
+        await buttons(w, 'Resolve')[0].trigger('click');
+        await buttons(w, 'Resolve')[0].trigger('click');
+        await flushPromises();
+        expect(state.remote).toHaveBeenCalledTimes(1);
+        expect(state.remote.mock.calls[0].slice(2, 5)).toEqual(['aaaa', expect.objectContaining({ id: 's1' }), 'r2']);
+        expect(state.resolve).not.toHaveBeenCalled();
+        expect(refresh).toHaveBeenCalledWith({ guid: 'aaaa', name: 'NEL-USAR-1' });
+        expect(w.text()).not.toContain('Mark this request as resolved by you?');
+    });
+    it('shows why a report read over the API could not be resolved', async () => {
+        state.remote.mockRejectedValue(new Error('You may not change this Data Sync'));
+        const api2 = groups(false);
+        api2[0].rows = api2[0].rows.map((r) => ({ ...r, source: { path: '/', properties: {}, geometry: {} } }));
+        const w = mount(WaspEventRequests, { props: { api, reader: reader(api2), event: { id: 'e1', missions: [A, B] } } });
+        await flushPromises();
+        await buttons(w, 'Resolve')[0].trigger('click');
+        await buttons(w, 'Resolve')[0].trigger('click');
+        await flushPromises();
+        expect(w.text()).toContain('You may not change this Data Sync');
+    });
+    it('has no Resolve button for a report that has no feature to change and is not on this device', async () => {
         const w = await section(groups(false));
         expect(buttons(w, 'Resolve')).toHaveLength(0);
-        expect(w.text()).toContain('Requests are resolved in the app, in a Data Sync you are subscribed to.');
         expect(w.text()).toContain('Request 123');
     });
     it('has no Resolve button on a CloudTAK that cannot change markers', async () => {
