@@ -120,7 +120,7 @@ export function appReader(api: PluginAPI, remote: ApiReports, pollMs: number = A
                 if (stopped || !live || !subscribed) return;
                 const subs = subscribed;
                 onGroups(missions.map((m) => {
-                    if (subs.has(m.guid)) return { guid: m.guid, name: m.name, state: 'ok' as const, rows: live?.get(m.guid) ?? [] };
+                    if (subs.has(m.guid)) return { guid: m.guid, name: m.name, state: 'ok' as const, rows: live?.get(m.guid) ?? [], local: true };
                     return remoteGroups.get(m.guid) ?? remote.cached(m.guid) ?? { guid: m.guid, name: m.name, state: 'loading' as const, rows: [] };
                 }));
                 for (const m of missions) {

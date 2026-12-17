@@ -80,6 +80,7 @@
                         class='btn btn-sm'
                         :class='selected.has(f.key) ? "btn-primary" : "btn-outline-secondary"'
                         :aria-pressed='selected.has(f.key)'
+                        :title='filterHint(f.key, counts[f.key])'
                         @click='toggle(f.key)'
                     >
                         {{ f.label }} <span class='opacity-75 ms-1'>{{ counts[f.key] }}</span>
@@ -186,7 +187,7 @@ import WaspReportCard from './WaspReportCard.vue';
 import WaspSummary from './WaspSummary.vue';
 import { missionsOf, summarise, summaryLine } from './event-reports.ts';
 import type { Group } from './event-reports.ts';
-import { FILTERS, matches, passes } from './filters.ts';
+import { FILTERS, filterHint, matches, passes } from './filters.ts';
 import type { FilterKey } from './filters.ts';
 import { useNow } from './now.ts';
 import type { Reader } from './reader.ts';

@@ -1,22 +1,35 @@
 <template>
     <div
         v-if='line'
-        class='wasp-card-row d-flex align-items-start gap-2 pt-2'
+        class='wasp-card-row pt-2'
         :title='title'
     >
-        <IconHomeSearch
-            :size='16'
-            stroke='1.5'
-            class='text-secondary flex-shrink-0 mt-1'
-        />
-        <div class='small'>
-            <div :class='{ "text-secondary": muted }'>
-                <span class='fw-bold'>WASP</span> {{ line }}
+        <div class='d-flex align-items-start gap-2'>
+            <IconHomeSearch
+                :size='16'
+                stroke='1.5'
+                class='text-secondary flex-shrink-0 mt-1'
+            />
+            <div class='small'>
+                <div :class='{ "text-secondary": muted }'>
+                    <span class='fw-bold'>WASP</span> {{ line }}
+                </div>
+                <div
+                    v-if='note'
+                    class='text-warning'
+                    v-text='note'
+                />
             </div>
-            <div
-                v-if='note'
-                class='text-warning'
-                v-text='note'
+        </div>
+        <div
+            v-if='requestTotal'
+            class='wasp-card-progress ps-4 pt-1'
+            :title='`${summary.closedRequests} of ${requestTotal} requests resolved`'
+        >
+            <WaspProgress
+                :done='summary.closedRequests'
+                :total='requestTotal'
+                label='Requests resolved'
             />
         </div>
     </div>
@@ -24,6 +37,7 @@
 <script setup lang='ts'>
 import { computed } from 'vue';
 import { IconHomeSearch } from '@tabler/icons-vue';
+import WaspProgress from './WaspProgress.vue';
 import { missionsOf, summaryLine } from './event-reports.ts';
 import type { Reader } from './reader.ts';
 import { useEventReports } from './useEventReports.ts';
@@ -56,5 +70,7 @@ const note = computed(() => {
     if (unread.value.error) parts.push(`${unread.value.error} of ${unread.value.total} Data Syncs could not be read`);
     return parts.join(', ');
 });
+/** How many requests there are, resolved or not: the bar is how many of them are resolved */
+const requestTotal = computed(() => summary.value.openRequests + summary.value.closedRequests);
 const title = computed(() => `${summary.value.reports} WASP reports in the Data Syncs of the Event, each counted once`);
 </script>

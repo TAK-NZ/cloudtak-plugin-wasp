@@ -25,6 +25,8 @@ export interface Group {
     rows: WaspRow[];
     /** Why a group is `error` */
     message?: string;
+    /** The reports were read from the local features, so they can be changed here. Reports read over the API cannot */
+    local?: boolean;
 }
 /** A report of a merged view, with every Data Sync that holds it */
 export interface MergedRow {
@@ -75,6 +77,10 @@ export interface Summary {
     fatalities: number;
     openRequests: number;
     closedRequests: number;
+    /** How many reports hold the open requests, which is what the Unresolved Requests filter counts */
+    reportsWithOpenRequests: number;
+    /** How many reports hold live victims, which is what the Live Victims filter counts */
+    reportsWithLiveVictims: number;
 }
 const LIVE = ['POTENTIAL', 'CONFIRMED', 'FATAL_POTENTIAL'];
 const FATAL = ['FATAL_POTENTIAL', 'FATAL_CONFIRMED'];
@@ -87,23 +93,27 @@ function requestsOf(wasp: WaspObject): number {
  * counted twice
  */
 export function summarise(rows: readonly WaspRow[]): Summary {
-    const sum: Summary = { reports: rows.length, structures: 0, damage: {}, liveVictims: 0, fatalities: 0, openRequests: 0, closedRequests: 0 };
+    const sum: Summary = { reports: rows.length, structures: 0, damage: {}, liveVictims: 0, fatalities: 0, openRequests: 0, closedRequests: 0, reportsWithOpenRequests: 0, reportsWithLiveVictims: 0 };
     for (const { wasp } of rows) {
         if (wasp.kind === 'structure') {
             sum.structures++;
             const level = wasp.fields.damageLevel ?? 'NONE';
             sum.damage[level] = (sum.damage[level] ?? 0) + 1;
         }
+        let live = 0;
         if (wasp.kind === 'victim') {
             const state = wasp.subject?.state;
-            if (state && LIVE.includes(state)) sum.liveVictims++;
+            if (state && LIVE.includes(state)) live = 1;
             if (state && FATAL.includes(state)) sum.fatalities++;
         } else if (wasp.counts) {
-            sum.liveVictims += wasp.counts.confirmedVictims + wasp.counts.potentialVictims;
+            live = wasp.counts.confirmedVictims + wasp.counts.potentialVictims;
             sum.fatalities += wasp.counts.confirmedCasualties + wasp.counts.potentialCasualties;
         }
+        sum.liveVictims += live;
+        if (live > 0) sum.reportsWithLiveVictims++;
         const open = openRequests(wasp);
         sum.openRequests += open;
+        if (open > 0) sum.reportsWithOpenRequests++;
         sum.closedRequests += requestsOf(wasp) - open;
     }
     return sum;

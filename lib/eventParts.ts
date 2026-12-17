@@ -2,6 +2,7 @@ import { h } from 'vue';
 import type { PluginAPI } from '@tak-ps/cloudtak';
 import { IconHomeSearch } from '@tabler/icons-vue';
 import WaspCardRow from './WaspCardRow.vue';
+import WaspEventRequests from './WaspEventRequests.vue';
 import WaspEventTab from './WaspEventTab.vue';
 import { missionsOf } from './event-reports.ts';
 import { openReport } from './openReport.ts';
@@ -36,8 +37,20 @@ export function addEventParts(api: PluginAPI, reader: Reader): () => void {
     } catch (err) {
         console.warn('[wasp] This CloudTAK cannot add a row to the card of an Event', err);
     }
+    // The requests in the Details of the Event, where the person running it looks first. A CloudTAK without sections keeps the rest
+    let removeSection = (): void => undefined;
+    try {
+        api.eventSections.add({
+            key: EVENT_TAB_KEY,
+            match: (event) => missionsOf(event as EventProp).length > 0,
+            component: wrap<EventProp>('WaspEventRequests', 'event', (event) => h(WaspEventRequests, { api, reader, event, onOpen: open })),
+        });
+        removeSection = () => api.eventSections.remove(EVENT_TAB_KEY);
+    } catch (err) {
+        console.warn('[wasp] This CloudTAK cannot add a section to the Details of an Event', err);
+    }
     return () => {
-        for (const remove of [() => api.eventTabs.remove(EVENT_TAB_KEY), removeRow]) {
+        for (const remove of [() => api.eventTabs.remove(EVENT_TAB_KEY), removeRow, removeSection]) {
             try {
                 remove();
             } catch {

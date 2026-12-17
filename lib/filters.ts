@@ -47,6 +47,23 @@ function hasVictimState(wasp: WaspObject, states: string[]): boolean {
         || (states.includes('FATAL_CONFIRMED') && wasp.counts.confirmedCasualties > 0);
 }
 
+/**
+ * What the number on a filter button counts: reports, not victims or requests. A report with three open requests is one report
+ * for Unresolved Requests, which is why it is not the number of open requests of the summary
+ */
+const HINTS: Record<FilterKey, string> = {
+    unresolved: 'with an unresolved request',
+    live: 'with live victims',
+    fatalities: 'with victim fatalities',
+    hazards: 'with a hazard',
+    structures: 'that are structures',
+    vehicles: 'that are vehicles',
+    shelters: 'that are shelters',
+    mine: 'that are yours',
+};
+export function filterHint(key: FilterKey, count: number): string {
+    return `${count} ${count === 1 ? 'report' : 'reports'} ${HINTS[key]}`;
+}
 /** Requests that nobody has resolved, on the object and on the victims inside it */
 export function openRequests(wasp: WaspObject): number {
     const all = [...wasp.requests, ...wasp.victims.flatMap((v) => v.requests)];

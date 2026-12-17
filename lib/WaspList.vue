@@ -178,6 +178,7 @@
                     class='btn'
                     :class='selected.has(f.key) ? "btn-primary" : "btn-outline-secondary"'
                     :aria-pressed='selected.has(f.key)'
+                    :title='filterHint(f.key, filterCounts[f.key])'
                     @click='toggle(f.key)'
                 >
                     {{ f.label }} <span class='opacity-75 ms-1'>{{ filterCounts[f.key] }}</span>
@@ -307,7 +308,7 @@ import WaspSourcePicker from './WaspSourcePicker.vue';
 import DataSyncBadge from './DataSyncBadge.vue';
 import { DAMAGE_ORDER, ago, damageOf } from './labels.ts';
 import { useNow } from './now.ts';
-import { FILTERS, matches, passes, whoAmI } from './filters.ts';
+import { FILTERS, filterHint, matches, passes, whoAmI } from './filters.ts';
 import type { FilterKey } from './filters.ts';
 import { myCallsign, useWaspRows } from './state.ts';
 import { appReader } from './reader.ts';

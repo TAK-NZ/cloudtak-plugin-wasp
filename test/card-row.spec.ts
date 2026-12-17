@@ -29,7 +29,26 @@ const busy = (): WaspRow[] => [
 describe('WaspCardRow', () => {
     it('says what the Data Syncs of the Event hold, in one line', async () => {
         const wrapper = await card([ok(A, busy()), ok(B, [])], [A, B]);
-        expect(wrapper.text()).toBe('WASP 3 structures · 3 live victims · 2 open requests');
+        expect(wrapper.text()).toContain('WASP 3 structures · 3 live victims · 2 open requests');
+    });
+    it('draws a bar of how many of the requests are resolved, as the checklists of an Event have', async () => {
+        const done = new Date('2026-01-01T10:00:00Z');
+        const rows = [...busy(), row('s4', { requests: [{ need: 'food', resolved: done }, { need: 'lift', resolved: done }] }, 'aaaa')];
+        const wrapper = await card([ok(A, rows)], [A]);
+        expect(wrapper.find('[role=progressbar]').attributes('aria-valuenow')).toBe('2');
+        expect(wrapper.find('[role=progressbar]').attributes('aria-valuemax')).toBe('4');
+        expect(wrapper.text()).toContain('2/4');
+        expect(wrapper.find('.progress-bar').attributes('style')).toContain('width: 50%');
+    });
+    it('draws the bar in green when every request is resolved, and no bar when there are no requests', async () => {
+        const done = new Date('2026-01-01T10:00:00Z');
+        const all = await card([ok(A, [row('s1', { requests: [{ need: 'food', resolved: done }] }, 'aaaa')])], [A]);
+        expect(all.find('.progress-bar').classes()).toContain('bg-green');
+        const none = await card([ok(A, [row('s1', {}, 'aaaa')])], [A]);
+        expect(none.find('[role=progressbar]').exists()).toBe(false);
+    });
+    it('draws no bar when the Data Syncs cannot be seen', async () => {
+        expect((await card([state(C, 'hidden')], [C])).find('[role=progressbar]').exists()).toBe(false);
     });
     it('names the Data Syncs the user cannot see next to what the others hold', async () => {
         const wrapper = await card([ok(A, busy()), ok(B, []), state(C, 'hidden')]);
@@ -54,6 +73,7 @@ describe('addEventParts row', () => {
         const api = {
             eventTabs: { add: vi.fn(), remove: vi.fn() },
             eventCardRows: { add: vi.fn(), remove: vi.fn() },
+            eventSections: { add: vi.fn(), remove: vi.fn() },
             router: { resolve: vi.fn(() => ({ matched: [] })), hasRoute: vi.fn(() => false), push: vi.fn() },
             ...extra,
         };
@@ -69,6 +89,24 @@ describe('addEventParts row', () => {
         undo();
         expect(mocks.eventCardRows.remove).toHaveBeenCalledWith('wasp');
         expect(mocks.eventTabs.remove).toHaveBeenCalledWith('wasp');
+    });
+    it('adds the requests to the Details of an Event that has Data Syncs, and takes them off again', () => {
+        const { api, mocks } = fake();
+        const undo = addEventParts(api, readerOf([]));
+        const section = mocks.eventSections.add.mock.calls[0][0] as { key: string; match: (e: unknown) => boolean };
+        expect(section.key).toBe('wasp');
+        expect(section.match({ id: 'e1', missions: [A] })).toBe(true);
+        expect(section.match({ id: 'e1', missions: [] })).toBe(false);
+        undo();
+        expect(mocks.eventSections.remove).toHaveBeenCalledWith('wasp');
+    });
+    it('keeps the tab and the row on a CloudTAK that has no sections in Details', () => {
+        const { api, mocks } = fake({ eventSections: undefined });
+        vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+        const undo = addEventParts(api, readerOf([]));
+        expect(mocks.eventTabs.add).toHaveBeenCalled();
+        expect(mocks.eventCardRows.add).toHaveBeenCalled();
+        expect(() => undo()).not.toThrow();
     });
     it('keeps the tab on a CloudTAK that has no rows on cards', () => {
         const { api, mocks } = fake({ eventCardRows: undefined });
