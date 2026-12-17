@@ -60,7 +60,7 @@
                                 type='button'
                                 class='btn btn-link p-0 small'
                                 :title='`Open ${request.callsign}`'
-                                @click='emit("open", request.reportId)'
+                                @click='openHere(request.reportId)'
                                 v-text='request.callsign'
                             />
                             <DataSyncBadge
@@ -118,6 +118,14 @@
                 </div>
             </div>
         </div>
+        <WaspReportDialog
+            v-if='dialogId'
+            :id='dialogId'
+            :api='api'
+            :reader='reader'
+            :event='event'
+            @close='dialogId = undefined'
+        />
     </PropertySection>
 </template>
 <script setup lang='ts'>
@@ -126,8 +134,10 @@ import type { PluginAPI } from '@tak-ps/cloudtak';
 import { IconAlertTriangle, IconCircleCheck } from '@tabler/icons-vue';
 import PropertySection from '../../../src/components/CloudTAK/util/PropertySection.vue';
 import DataSyncBadge from './DataSyncBadge.vue';
+import WaspReportDialog from './WaspReportDialog.vue';
+import { hasReportPage } from './openReport.ts';
 import { resolveRequest } from './edit.ts';
-import { resolveRequestOverApi } from './resolve-remote.ts';
+import { resolveOnFreshCopy } from './resolve-fresh.ts';
 import { server } from './server.ts';
 import { missionsOf } from './event-reports.ts';
 import { canWrite } from './host.ts';
@@ -148,6 +158,12 @@ const props = defineProps<{
     event: { id: string; missions?: ReadonlyArray<{ guid: string; name: string }> };
 }>();
 const emit = defineEmits<{ open: [id: string] }>();
+/** The report that is open in the dialog, which is on the Event Board page where the app has no page for it */
+const dialogId = ref<string | undefined>();
+function openHere(id: string): void {
+    if (hasReportPage(props.api)) emit('open', id);
+    else dialogId.value = id;
+}
 const missions = computed(() => missionsOf(props.event));
 const { groups, merged } = useEventReports(props.reader, missions);
 const now = useNow();
@@ -182,13 +198,17 @@ async function resolve(r: EventRequest) {
     saving.value = keyOf(r);
     error.value = '';
     try {
-        const row = rowOf(r);
         if (isLocal(r)) {
             await resolveRequest(props.api, r.reportId, r.uid);
-        } else if (row && r.mission) {
-            await resolveRequestOverApi(props.api, server, r.mission, row, r.uid);
-            // The server has the change, and every part that shows the Data Sync reads it again
-            await props.reader.refresh?.({ guid: r.mission, name: dataSyncOf(r.mission)?.name ?? r.mission });
+        } else if (r.mission) {
+            await resolveOnFreshCopy({
+                api: props.api,
+                reader: props.reader,
+                host: server,
+                mission: { guid: r.mission, name: dataSyncOf(r.mission)?.name ?? r.mission },
+                findRow: () => rowOf(r),
+                requestUid: r.uid,
+            });
         }
         confirming.value = undefined;
     } catch (err) {

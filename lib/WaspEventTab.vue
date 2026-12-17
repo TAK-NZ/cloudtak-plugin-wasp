@@ -52,6 +52,15 @@
             :event='event'
             @open='open'
         />
+        <!-- On the Event Board page the app has no page for a report, so it opens over the Event, as a checklist does -->
+        <WaspReportDialog
+            v-if='dialogId'
+            :id='dialogId'
+            :api='api'
+            :reader='reader'
+            :event='event'
+            @close='dialogId = undefined'
+        />
         <TablerLoading
             v-if='loading'
             desc='Loading WASP reports'
@@ -113,7 +122,7 @@
                     :row='item.row'
                     :now='now'
                     :data-sync='missions.length > 1 ? dataSyncOf(item.row.mission ?? item.missions[0]) : undefined'
-                    @open='open'
+                    @open='openHere'
                 />
             </template>
             <template v-else>
@@ -171,7 +180,7 @@
                             :key='row.id'
                             :row='row'
                             :now='now'
-                            @open='open'
+                            @open='openHere'
                         />
                     </div>
                 </div>
@@ -192,6 +201,7 @@ import { TablerInlineAlert, TablerLoading } from '@tak-ps/vue-tabler';
 import { IconChevronDown, IconChevronRight } from '@tabler/icons-vue';
 import DataSyncBadge from './DataSyncBadge.vue';
 import WaspEventRequests from './WaspEventRequests.vue';
+import WaspReportDialog from './WaspReportDialog.vue';
 import WaspReportCard from './WaspReportCard.vue';
 import WaspSummary from './WaspSummary.vue';
 import { missionsOf, summarise, summaryLine } from './event-reports.ts';
@@ -203,6 +213,7 @@ import type { Reader } from './reader.ts';
 import { saveSetting, useSetting } from './settings.ts';
 import type { WaspRow } from './state.ts';
 import { useEventReports } from './useEventReports.ts';
+import { hasReportPage } from './openReport.ts';
 /** How the Event shows its reports, kept on this device */
 const MODE_KEY = 'event-mode';
 /** My Markers needs to know who the user is, which the page of an Event does not look up */
@@ -216,6 +227,12 @@ const props = defineProps<{
     open: (id: string) => void;
 }>();
 const missions = computed(() => missionsOf(props.event));
+/** The report that is open in the dialog, which is on the Event Board page where the app has no page for it */
+const dialogId = ref<string | undefined>();
+function openHere(id: string): void {
+    if (hasReportPage(props.api)) props.open(id);
+    else dialogId.value = id;
+}
 const { groups, merged, summary, unread, loading } = useEventReports(props.reader, missions);
 const mode = useSetting<'merged' | 'by'>(MODE_KEY, 'merged');
 const now = useNow();

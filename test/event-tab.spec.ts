@@ -9,6 +9,8 @@ import type { Reader } from '../lib/reader.ts';
 import type { WaspRow } from '../lib/state.ts';
 import type { WaspObject } from '../lib/schema.ts';
 import type { PluginAPI } from '@tak-ps/cloudtak';
+const appApi = { cotTabs: {}, feature: {}, router: { resolve: () => ({ matched: [1] }), hasRoute: () => true } } as unknown as PluginAPI;
+const boardApi = { feature: {}, router: { resolve: () => ({ matched: [] }), hasRoute: () => false } } as unknown as PluginAPI;
 const wasp = (over: Partial<WaspObject>): WaspObject => ({ kind: 'structure', fields: {}, requests: [], searches: [], floors: [], victims: [], warnings: [], ...over });
 const row = (id: string, over: Partial<WaspObject>, mission: string): WaspRow => ({ id, callsign: over.callsign ?? id, wasp: wasp(over), mission });
 const A = { guid: 'aaaa', name: 'NEL-USAR-1' };
@@ -25,7 +27,7 @@ function readerOf(list: Group[]) {
     const watch = vi.fn((_missions: unknown, on: (g: Group[]) => void) => { on(list); return stop; });
     return { reader: { watch } as unknown as Reader, watch, stop };
 }
-const mountTab = (reader: Reader, missions = [A, B, C], open = vi.fn()) => mount(WaspEventTab, { props: { api: {} as unknown as PluginAPI, reader, event: { id: 'e1', missions }, open } });
+const mountTab = (reader: Reader, missions = [A, B, C], open = vi.fn()) => mount(WaspEventTab, { props: { api: appApi, reader, event: { id: 'e1', missions }, open } });
 beforeEach(() => saveSetting('event-mode', 'merged'));
 describe('WaspEventTab', () => {
     it('shows the reports of the Event merged by default, a report of two Data Syncs once, with the Data Sync of each', async () => {
@@ -60,6 +62,15 @@ describe('WaspEventTab', () => {
         await flushPromises();
         await wrapper.find('button.card').trigger('click');
         expect(open).toHaveBeenCalledWith('u2');
+    });
+    it('opens a report in a dialog over the Event on the Event Board page, which has no page for it', async () => {
+        const wrapper = mount(WaspEventTab, {
+            props: { api: boardApi, reader: readerOf(groups()).reader, event: { id: 'e1', missions: [A, B, C] }, open: vi.fn() },
+            global: { stubs: { WaspReportDialog: { props: ['id'], template: '<div class="dialog">{{ id }}</div>' } } },
+        });
+        await flushPromises();
+        await wrapper.findAll('button.card')[0].trigger('click');
+        expect(wrapper.find('.dialog').text()).toBe('u2');
     });
     it('shows a group per Data Sync after the switch, with the unreadable one saying so, and keeps the choice', async () => {
         const wrapper = mountTab(readerOf(groups()).reader);
