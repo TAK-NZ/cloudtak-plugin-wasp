@@ -143,61 +143,14 @@
                 Nothing matches the filter.
             </div>
 
-            <button
+            <WaspReportCard
                 v-for='row in shown'
                 :key='row.id'
-                type='button'
-                class='card mb-2 text-start w-100'
-                @click='open(row.id)'
-            >
-                <div class='card-body py-2 px-3'>
-                    <div class='d-flex align-items-center gap-2 flex-wrap'>
-                        <span
-                            v-if='row.wasp.fields.damageLevel'
-                            class='badge text-white'
-                            :style='`background-color: ${damageOf(row.wasp.fields.damageLevel).colour}`'
-                            v-text='damageOf(row.wasp.fields.damageLevel).title'
-                        />
-                        <span
-                            class='fw-bold'
-                            :title='row.wasp.createdOffline ? "ID issued by the device (no WASP ID service)" : undefined'
-                            v-text='row.callsign'
-                        />
-                        <span
-                            v-if='kindText(row.wasp)'
-                            class='text-secondary small'
-                            v-text='kindText(row.wasp)'
-                        />
-                        <span
-                            class='ms-auto text-secondary small'
-                            v-text='sort === "distance" && distanceTo(row) ? `${distanceTo(row)}, ${ago(row.wasp.updated)}` : ago(row.wasp.updated)'
-                        />
-                    </div>
-                    <div
-                        v-if='searchStatus(row.wasp, now)'
-                        class='small fw-bold mt-1'
-                        :style='`color: ${searchStatus(row.wasp, now)?.colour}`'
-                        v-text='searchStatus(row.wasp, now)?.text'
-                    />
-                    <div
-                        v-if='row.wasp.counts && (row.wasp.counts.confirmedVictims || row.wasp.counts.potentialVictims || row.wasp.counts.confirmedCasualties || row.wasp.counts.potentialCasualties)'
-                        class='small mt-1'
-                    >
-                        Victims {{ row.wasp.counts.confirmedVictims }} / {{ row.wasp.counts.potentialVictims }},
-                        casualties {{ row.wasp.counts.confirmedCasualties }} / {{ row.wasp.counts.potentialCasualties }}
-                    </div>
-                    <div
-                        v-if='row.wasp.hazards'
-                        class='small text-warning mt-1 text-truncate'
-                        v-text='`Hazards: ${row.wasp.hazards}`'
-                    />
-                    <div
-                        v-if='row.wasp.notes'
-                        class='small text-secondary mt-1 text-truncate'
-                        v-text='row.wasp.notes'
-                    />
-                </div>
-            </button>
+                :row='row'
+                :now='now'
+                :meta='sort === "distance" && distanceTo(row) ? `${distanceTo(row)}, ${ago(row.wasp.updated, now)}` : undefined'
+                @open='open'
+            />
 
             <TablerInlineAlert
                 v-if='unsupported.length'
@@ -218,12 +171,11 @@ import { IconDownload, IconSettings } from '@tabler/icons-vue';
 import type { PluginAPI } from '@tak-ps/cloudtak';
 import MenuTemplate from './MenuTemplate.vue';
 import WaspExport from './WaspExport.vue';
-import { DAMAGE_ORDER, ago, damageOf, typeLabel } from './labels.ts';
-import { searchStatus } from './search.ts';
+import WaspReportCard from './WaspReportCard.vue';
+import { DAMAGE_ORDER, ago, damageOf } from './labels.ts';
 import { useNow } from './now.ts';
 import { FILTERS, matches, passes, whoAmI } from './filters.ts';
 import type { FilterKey } from './filters.ts';
-import type { WaspObject } from './schema.ts';
 import { myCallsign, useWaspRows } from './state.ts';
 import type { WaspRow } from './state.ts';
 import { creatorOf, features, tabsOf } from './host.ts';
@@ -319,12 +271,6 @@ const totals = computed(() => {
     }
     return sum;
 });
-
-/** The damage badge already says it is a structure, so a structure is named only when it is a multi residence */
-function kindText(wasp: WaspObject): string {
-    if (wasp.kind === 'structure' && wasp.fields.damageLevel) return wasp.fields.type === 'RESIDENTIAL_MULTI' ? typeLabel(wasp) : '';
-    return typeLabel(wasp);
-}
 
 /** The marker's own page, which opens on the WASP tab. A host without marker tabs gets the plugin's own page instead */
 function open(id: string) {

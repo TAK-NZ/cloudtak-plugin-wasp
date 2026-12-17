@@ -17,3 +17,5 @@ export const DRAW_TOOL_KEY = 'wasp';
 export const RADIAL_KEY = 'wasp';
 /** The item on the menu of a place on the map */
 export const PLACE_KEY = 'wasp-new';
+/** The tab on the page of an Event, and so its part of the URL: /event/<id>/wasp */
+export const EVENT_TAB_KEY = 'wasp';
