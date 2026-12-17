@@ -87,7 +87,7 @@ describe('WaspEventTab', () => {
 });
 describe('addEventParts', () => {
     function fakeApi() {
-        const api = { eventTabs: { add: vi.fn(), remove: vi.fn() }, router: { resolve: vi.fn(() => ({ matched: [] })), hasRoute: vi.fn(() => false), push: vi.fn() } };
+        const api = { eventTabs: { add: vi.fn(), remove: vi.fn() }, eventCardRows: { add: vi.fn(), remove: vi.fn() }, eventSections: { add: vi.fn(), remove: vi.fn() }, router: { resolve: vi.fn(() => ({ matched: [] })), hasRoute: vi.fn(() => false), push: vi.fn() } };
         return { api: api as unknown as PluginAPI, mocks: api };
     }
     it('adds the WASP tab for an Event that has Data Syncs only, and takes it off again', () => {

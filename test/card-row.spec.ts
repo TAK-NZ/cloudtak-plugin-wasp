@@ -73,6 +73,7 @@ describe('addEventParts row', () => {
         const api = {
             eventTabs: { add: vi.fn(), remove: vi.fn() },
             eventCardRows: { add: vi.fn(), remove: vi.fn() },
+            eventSections: { add: vi.fn(), remove: vi.fn() },
             router: { resolve: vi.fn(() => ({ matched: [] })), hasRoute: vi.fn(() => false), push: vi.fn() },
             ...extra,
         };
@@ -88,6 +89,24 @@ describe('addEventParts row', () => {
         undo();
         expect(mocks.eventCardRows.remove).toHaveBeenCalledWith('wasp');
         expect(mocks.eventTabs.remove).toHaveBeenCalledWith('wasp');
+    });
+    it('adds the requests to the Details of an Event that has Data Syncs, and takes them off again', () => {
+        const { api, mocks } = fake();
+        const undo = addEventParts(api, readerOf([]));
+        const section = mocks.eventSections.add.mock.calls[0][0] as { key: string; match: (e: unknown) => boolean };
+        expect(section.key).toBe('wasp');
+        expect(section.match({ id: 'e1', missions: [A] })).toBe(true);
+        expect(section.match({ id: 'e1', missions: [] })).toBe(false);
+        undo();
+        expect(mocks.eventSections.remove).toHaveBeenCalledWith('wasp');
+    });
+    it('keeps the tab and the row on a CloudTAK that has no sections in Details', () => {
+        const { api, mocks } = fake({ eventSections: undefined });
+        vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+        const undo = addEventParts(api, readerOf([]));
+        expect(mocks.eventTabs.add).toHaveBeenCalled();
+        expect(mocks.eventCardRows.add).toHaveBeenCalled();
+        expect(() => undo()).not.toThrow();
     });
     it('keeps the tab on a CloudTAK that has no rows on cards', () => {
         const { api, mocks } = fake({ eventCardRows: undefined });
