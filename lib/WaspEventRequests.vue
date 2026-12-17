@@ -182,13 +182,18 @@ async function resolve(r: EventRequest) {
     saving.value = keyOf(r);
     error.value = '';
     try {
-        const row = rowOf(r);
         if (isLocal(r)) {
             await resolveRequest(props.api, r.reportId, r.uid);
-        } else if (row && r.mission) {
+        } else if (r.mission) {
+            const mission = { guid: r.mission, name: dataSyncOf(r.mission)?.name ?? r.mission };
+            // The report is read again first: the copy on screen can be a minute old, and a change made on it would put back whatever a
+            // team added to the report since. A request that someone resolved in the meantime is then found resolved
+            await props.reader.refresh?.(mission);
+            const row = rowOf(r);
+            if (!row) throw new Error('This report is no longer in the Data Sync');
             await resolveRequestOverApi(props.api, server, r.mission, row, r.uid);
             // The server has the change, and every part that shows the Data Sync reads it again
-            await props.reader.refresh?.({ guid: r.mission, name: dataSyncOf(r.mission)?.name ?? r.mission });
+            await props.reader.refresh?.(mission);
         }
         confirming.value = undefined;
     } catch (err) {

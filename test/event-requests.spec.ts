@@ -100,8 +100,41 @@ describe('WaspEventRequests', () => {
         expect(state.remote).toHaveBeenCalledTimes(1);
         expect(state.remote.mock.calls[0].slice(2, 5)).toEqual(['aaaa', expect.objectContaining({ id: 's1' }), 'r2']);
         expect(state.resolve).not.toHaveBeenCalled();
+        expect(refresh).toHaveBeenCalledTimes(2);
         expect(refresh).toHaveBeenCalledWith({ guid: 'aaaa', name: 'NEL-USAR-1' });
         expect(w.text()).not.toContain('Mark this request as resolved by you?');
+    });
+    it('changes the copy the Data Sync has now, not the one on screen', async () => {
+        const stale = groups(false);
+        stale[0].rows = stale[0].rows.map((r) => ({ ...r, source: { path: '/', properties: { copy: 'on screen' }, geometry: {} } }));
+        const fresh = groups(false);
+        fresh[0].rows = fresh[0].rows.map((r) => ({ ...r, source: { path: '/', properties: { copy: 'fresh' }, geometry: {} } }));
+        let on: ((g: Group[]) => void) | undefined;
+        const live: Reader = {
+            watch: (_m, cb) => { on = cb; cb(stale); return () => undefined; },
+            refresh: async () => { on?.(fresh); },
+        };
+        const w = mount(WaspEventRequests, { props: { api, reader: live, event: { id: 'e1', missions: [A, B] } } });
+        await flushPromises();
+        await buttons(w, 'Resolve')[0].trigger('click');
+        await buttons(w, 'Resolve')[0].trigger('click');
+        await flushPromises();
+        expect(state.remote.mock.calls[0][3].source.properties).toEqual({ copy: 'fresh' });
+    });
+    it('does not send anything for a request whose report is gone from the Data Sync, and the list stops showing it', async () => {
+        const stale = groups(false);
+        stale[0].rows = stale[0].rows.map((r) => ({ ...r, source: { path: '/', properties: {}, geometry: {} } }));
+        const gone = groups(false);
+        gone[0].rows = gone[0].rows.filter((r) => r.id !== 's1');
+        let on: ((g: Group[]) => void) | undefined;
+        const live: Reader = { watch: (_m, cb) => { on = cb; cb(stale); return () => undefined; }, refresh: async () => { on?.(gone); } };
+        const w = mount(WaspEventRequests, { props: { api, reader: live, event: { id: 'e1', missions: [A, B] } } });
+        await flushPromises();
+        await buttons(w, 'Resolve')[0].trigger('click');
+        await buttons(w, 'Resolve')[0].trigger('click');
+        await flushPromises();
+        expect(state.remote).not.toHaveBeenCalled();
+        expect(w.text()).not.toContain('hfgjb');
     });
     it('shows why a report read over the API could not be resolved', async () => {
         state.remote.mockRejectedValue(new Error('You may not change this Data Sync'));
