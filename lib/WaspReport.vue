@@ -213,6 +213,7 @@
                     :api='api'
                     :hashes='attachments ?? []'
                     :mission='mission'
+                    :readonly='readonly'
                 />
 
                 <!-- A victim object is its own record -->
@@ -517,7 +518,7 @@
                             </div>
                         </div>
                         <div
-                            v-if='!isResolved(r) && editable && r.uid && confirming !== r.uid'
+                            v-if='!isResolved(r) && canResolve && r.uid && confirming !== r.uid'
                             class='flex-shrink-0 align-self-center'
                         >
                             <button
@@ -720,6 +721,7 @@
                                 :api='api'
                                 :hashes='attachments ?? []'
                                 :mission='mission'
+                                :readonly='readonly'
                                 :victim='v.uid'
                             >
                                 <template #actions='{ pick, busy: photoBusy, canAdd }'>
@@ -886,6 +888,10 @@ const props = defineProps<{
     mission?: string;
     /** Whether the Data Sync has the marker */
     sync?: SyncState;
+    /** Show the report without any way to change it, for a page that has no marker of it, such as the Event Board */
+    readonly?: boolean;
+    /** Resolves a request in the way that page can, instead of on the marker. It makes Resolve available even when the report is read only */
+    resolver?: (requestUid: string) => Promise<void>;
 }>();
 
 const router = useRouter();
@@ -910,7 +916,9 @@ const wasp = computed(() => changed.value ?? props.report);
 const updatedTitle = computed(() => wasp.value.updated ? (hostTime(wasp.value.updated, 'full') ?? wasp.value.updated.toLocaleString()) : undefined);
 watch(() => props.report, () => { changed.value = undefined; });
 const now = useNow();
-const editable = canWrite(props.api);
+const editable = canWrite(props.api) && !props.readonly;
+/** A request can be resolved on the marker, or by the page that gave a way to */
+const canResolve = editable || !!props.resolver;
 /** The request being resolved, and the ones resolved here, shown at once rather than when the stored copy catches up */
 const saving = ref<string | undefined>();
 const resolvedHere = ref<Record<string, { at: Date; by?: string }>>({});
@@ -1311,7 +1319,8 @@ async function resolve(r: WaspRequest) {
     saving.value = r.uid;
     editError.value = '';
     try {
-        await resolveRequest(props.api, props.id, r.uid);
+        if (props.resolver) await props.resolver(r.uid);
+        else await resolveRequest(props.api, props.id, r.uid);
         resolvedHere.value = { ...resolvedHere.value, [r.uid]: { at: new Date() } };
         confirming.value = undefined;
     } catch (err) {

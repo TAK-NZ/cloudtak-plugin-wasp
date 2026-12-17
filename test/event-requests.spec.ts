@@ -29,7 +29,9 @@ const groups = (local = true): Group[] => [
     { guid: 'bbbb', name: 'NEL-Welfare', state: 'ok', rows: [row('s3', 'NDS.FNZ.099', {}, 'bbbb')] },
 ];
 const reader = (list: Group[]): Reader => ({ watch: (_m, on) => { on(list); return () => undefined; } });
-const api = {} as unknown as PluginAPI;
+/** The app, which has a page for a report, and the Event Board page, which has none */
+const api = { cotTabs: {}, feature: {}, router: { resolve: () => ({ matched: [1] }), hasRoute: () => true } } as unknown as PluginAPI;
+const boardApi = { feature: {}, router: { resolve: () => ({ matched: [] }), hasRoute: () => false } } as unknown as PluginAPI;
 async function section(list = groups(), missions = [A, B]) {
     const wrapper = mount(WaspEventRequests, { props: { api, reader: reader(list), event: { id: 'e1', missions } } });
     await flushPromises();
@@ -64,6 +66,16 @@ describe('WaspEventRequests', () => {
         const w = await section();
         await w.findAll('button').find((b) => b.text() === 'NDS.FNZ.010')?.trigger('click');
         expect(w.emitted('open')).toEqual([['s2']]);
+    });
+    it('opens the report in a dialog over the Event on the Event Board page, which has no page for it', async () => {
+        const w = mount(WaspEventRequests, {
+            props: { api: boardApi, reader: reader(groups()), event: { id: 'e1', missions: [A, B] } },
+            global: { stubs: { WaspReportDialog: { props: ['id'], template: '<div class="dialog">{{ id }}</div>' } } },
+        });
+        await flushPromises();
+        await w.findAll('button').find((b) => b.text() === 'NDS.FNZ.010')?.trigger('click');
+        expect(w.find('.dialog').text()).toBe('s2');
+        expect(w.emitted('open')).toBeUndefined();
     });
     it('asks before it resolves, then resolves the request on its report and says nothing more', async () => {
         const w = await section();

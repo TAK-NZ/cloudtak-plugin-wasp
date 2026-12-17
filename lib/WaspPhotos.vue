@@ -144,9 +144,11 @@ const props = defineProps<{
     victim?: string;
     /** A strip of small pictures, for a row of the list of victims */
     compact?: boolean;
+    /** Show the photos without a way to add one */
+    readonly?: boolean;
 }>();
 const host = attachmentsOf(props.api);
-const editable = canWrite(props.api) && !!host;
+const editable = canWrite(props.api) && !!host && !props.readonly;
 const picker = ref<HTMLInputElement>();
 const busy = ref(false);
 const error = ref('');
