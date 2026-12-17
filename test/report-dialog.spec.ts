@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { flushPromises, mount } from '@vue/test-utils';
-const state = vi.hoisted(() => ({ fresh: vi.fn() }));
+const state = vi.hoisted(() => ({ fresh: vi.fn(), map: vi.fn() }));
 vi.mock('vue-router', () => ({
     useRoute: () => ({ params: {}, query: {} }),
     useRouter: () => ({ push: vi.fn(), replace: vi.fn(), back: vi.fn(), hasRoute: () => false }),
@@ -10,6 +10,7 @@ vi.mock('@tak-ps/vue-tabler', async (original) => ({
     TablerModal: { template: '<div class="modal-stub"><slot /></div>' },
 }));
 vi.mock('../lib/server.ts', () => ({ server: { origin: () => 'https://cot.test', token: async () => 'tok', fetch: vi.fn() } }));
+vi.mock('../lib/map-link.ts', () => ({ openOnMap: state.map }));
 vi.mock('../lib/resolve-fresh.ts', () => ({ resolveOnFreshCopy: state.fresh }));
 import WaspReportDialog from '../lib/WaspReportDialog.vue';
 import type { Group } from '../lib/event-reports.ts';
@@ -31,7 +32,10 @@ const stubs = { WaspIcon: true };
 function dialog(list = groups()) {
     return mount(WaspReportDialog, { props: { api, reader: reader(list), event: { id: 'e1', missions: [A] }, id: 'u1' }, global: { stubs } });
 }
-beforeEach(() => state.fresh.mockReset());
+beforeEach(() => {
+    state.fresh.mockReset();
+    state.map.mockReset();
+});
 describe('WaspReportDialog', () => {
     it('shows the report with its requests, named by its callsign, with a link to open it on the map in a new tab', async () => {
         const w = dialog();
@@ -70,6 +74,31 @@ describe('WaspReportDialog', () => {
         expect(call.mission).toEqual({ guid: 'aaaa', name: 'NEL-USAR-1' });
         expect(call.requestUid).toBe('r1');
         expect(call.findRow()?.id).toBe('u1');
+    });
+    it('opens the report in a map tab that is open, and says so', async () => {
+        state.map.mockResolvedValue('reused');
+        const w = dialog();
+        await flushPromises();
+        await w.find('a').trigger('click');
+        await flushPromises();
+        expect(state.map).toHaveBeenCalledWith('u1');
+        expect(w.find('[role=status]').text()).toBe('Opened in your map tab');
+    });
+    it('says nothing when it opened a new tab', async () => {
+        state.map.mockResolvedValue('opened');
+        const w = dialog();
+        await flushPromises();
+        await w.find('a').trigger('click');
+        await flushPromises();
+        expect(state.map).toHaveBeenCalledTimes(1);
+        expect(w.find('[role=status]').exists()).toBe(false);
+    });
+    it('leaves a click with a modifier key to the browser', async () => {
+        const w = dialog();
+        await flushPromises();
+        await w.find('a').trigger('click', { ctrlKey: true });
+        await w.find('a').trigger('click', { shiftKey: true });
+        expect(state.map).not.toHaveBeenCalled();
     });
     it('says so when the report is no longer in the Data Syncs of the Event', async () => {
         const w = dialog(groups([]));
