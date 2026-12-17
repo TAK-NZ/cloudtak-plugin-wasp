@@ -18,6 +18,9 @@ import { useMapLabels } from './lib/settings.ts';
 import { isUnsupported } from './lib/schema.ts';
 import { BAR_KEY, COT_ROUTE, DETAIL_ROUTE, DRAW_TOOL_KEY, LIST_ROUTE, MENU_KEY, PALETTE_ROUTE, PLACE_KEY, RADIAL_KEY, SETTINGS_ROUTE, TAB_KEY } from './lib/constants.ts';
 import { useHostTime } from './lib/hostTime.ts';
+import { addEventParts } from './lib/eventParts.ts';
+import { appReader } from './lib/reader.ts';
+import { apiReports } from './lib/shared.ts';
 
 /** The house with a magnifier of Tabler's `home-search`, the same idea as ATAK's WASP button. Paths for a 24x24 canvas */
 const RADIAL_ICON = [
@@ -46,6 +49,7 @@ class WaspPlugin implements PluginInstance {
     private selection?: { unsubscribe(): void };
     private barShown = false;
     private labels?: WaspMapLabels;
+    private undoEventParts?: () => void;
 
     constructor(api: PluginAPI) {
         this.api = api;
@@ -101,6 +105,12 @@ class WaspPlugin implements PluginInstance {
         // The counts of victims and requests under the callsign of each marker, as ATAK draws them
         this.labels = new WaspMapLabels(this.api, useMapLabels());
         void this.labels.start();
+        // The WASP tab on the page of an Event and the row on its card. A CloudTAK without them leaves the plugin as it was
+        try {
+            this.undoEventParts = addEventParts(this.api, appReader(this.api, apiReports));
+        } catch (err) {
+            console.warn('[wasp] This CloudTAK cannot add a part of the Event page', err);
+        }
         const tabs = tabsOf(this.api);
         // A button on the menu of a place on the map (a long press or a right click), next to the one that makes a marker
         if (canCreate(this.api)) {
@@ -149,6 +159,8 @@ class WaspPlugin implements PluginInstance {
     async disable(): Promise<void> {
         this.labels?.stop();
         this.labels = undefined;
+        this.undoEventParts?.();
+        this.undoEventParts = undefined;
         tabsOf(this.api)?.remove(TAB_KEY);
         radialOf(this.api)?.remove(RADIAL_KEY);
         radialOf(this.api)?.removePlace?.(PLACE_KEY);

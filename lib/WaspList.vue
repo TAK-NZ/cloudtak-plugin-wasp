@@ -34,6 +34,79 @@
         />
         <template v-else>
             <div
+                class='card card-body py-2 mb-2'
+                style='flex: none; height: auto'
+            >
+                <WaspSourcePicker
+                    :source='source'
+                    :label='sourceLabel'
+                    :events='events'
+                    :subscribed='subscribedList'
+                    @update:source='source = $event'
+                />
+                <div
+                    v-if='resolved.missing'
+                    class='small text-warning mt-2'
+                >
+                    This Event is no longer there, so everything on the map is shown.
+                </div>
+                <template v-if='scope'>
+                    <div class='d-flex flex-wrap gap-1 mt-2'>
+                        <span
+                            v-for='group in reports.groups.value'
+                            :key='group.guid'
+                            :class='{ "opacity-50": group.state === "hidden" || group.state === "error" }'
+                        >
+                            <DataSyncBadge
+                                :guid='group.guid'
+                                :name='group.state === "hidden" ? `${group.name}, not visible` : group.name'
+                            />
+                        </span>
+                    </div>
+                    <div class='d-flex align-items-center gap-2 mt-2'>
+                        <span class='small text-secondary'>Show</span>
+                        <div
+                            class='btn-group'
+                            role='group'
+                            aria-label='Show'
+                        >
+                            <button
+                                type='button'
+                                class='btn btn-sm'
+                                :class='mode === "merged" ? "btn-primary" : "btn-outline-secondary"'
+                                :aria-pressed='mode === "merged"'
+                                @click='saveSetting(MODE_KEY, "merged")'
+                            >
+                                Merged
+                            </button>
+                            <button
+                                type='button'
+                                class='btn btn-sm'
+                                :class='mode === "by" ? "btn-primary" : "btn-outline-secondary"'
+                                :aria-pressed='mode === "by"'
+                                @click='saveSetting(MODE_KEY, "by")'
+                            >
+                                By Data Sync
+                            </button>
+                        </div>
+                    </div>
+                </template>
+            </div>
+            <TablerInlineAlert
+                v-if='scope && reports.unread.value.hidden'
+                class='mb-2'
+                severity='warning'
+                :title='`${reports.unread.value.hidden} of ${reports.unread.value.total} Data Syncs not visible to you`'
+                description='You are not in their channels, so their reports are not counted.'
+            />
+            <TablerInlineAlert
+                v-if='scope && reports.unread.value.error'
+                class='mb-2'
+                severity='warning'
+                :title='`${reports.unread.value.error} of ${reports.unread.value.total} Data Syncs could not be read`'
+                description='Their reports are not counted. They are read again shortly.'
+            />
+            <div
                 v-if='structures.length'
                 class='card mb-2'
             >
@@ -128,7 +201,13 @@
                 :narrowed='!!search.trim() || selected.size > 0'
             />
             <div
-                v-if='!rows.length'
+                v-if='!rows.length && scope'
+                class='text-center text-secondary py-4'
+            >
+                No WASP reports in {{ scope.missions.length === 1 ? 'this Data Sync' : 'these Data Syncs' }}.
+            </div>
+            <div
+                v-else-if='!rows.length'
                 class='text-center text-secondary py-4'
             >
                 <div>No WASP reports on the map.</div>
@@ -143,61 +222,66 @@
                 Nothing matches the filter.
             </div>
 
-            <button
-                v-for='row in shown'
-                :key='row.id'
-                type='button'
-                class='card mb-2 text-start w-100'
-                @click='open(row.id)'
-            >
-                <div class='card-body py-2 px-3'>
-                    <div class='d-flex align-items-center gap-2 flex-wrap'>
-                        <span
-                            v-if='row.wasp.fields.damageLevel'
-                            class='badge text-white'
-                            :style='`background-color: ${damageOf(row.wasp.fields.damageLevel).colour}`'
-                            v-text='damageOf(row.wasp.fields.damageLevel).title'
+            <template v-if='scope && mode === "by"'>
+                <div
+                    v-for='group in reports.groups.value'
+                    :key='group.guid'
+                    class='card mb-2'
+                >
+                    <div class='card-header py-2 d-flex align-items-center gap-2'>
+                        <DataSyncBadge
+                            :guid='group.guid'
+                            :name='group.name'
                         />
                         <span
-                            class='fw-bold'
-                            :title='row.wasp.createdOffline ? "ID issued by the device (no WASP ID service)" : undefined'
-                            v-text='row.callsign'
-                        />
-                        <span
-                            v-if='kindText(row.wasp)'
-                            class='text-secondary small'
-                            v-text='kindText(row.wasp)'
-                        />
-                        <span
-                            class='ms-auto text-secondary small'
-                            v-text='sort === "distance" && distanceTo(row) ? `${distanceTo(row)}, ${ago(row.wasp.updated)}` : ago(row.wasp.updated)'
+                            class='ms-auto small text-secondary'
+                            v-text='group.state === "ok" ? `${group.rows.length} reports` : group.state === "loading" ? "Reading..." : ""'
                         />
                     </div>
                     <div
-                        v-if='searchStatus(row.wasp, now)'
-                        class='small fw-bold mt-1'
-                        :style='`color: ${searchStatus(row.wasp, now)?.colour}`'
-                        v-text='searchStatus(row.wasp, now)?.text'
-                    />
-                    <div
-                        v-if='row.wasp.counts && (row.wasp.counts.confirmedVictims || row.wasp.counts.potentialVictims || row.wasp.counts.confirmedCasualties || row.wasp.counts.potentialCasualties)'
-                        class='small mt-1'
+                        v-if='group.state === "hidden"'
+                        class='card-body py-2 small text-secondary'
                     >
-                        Victims {{ row.wasp.counts.confirmedVictims }} / {{ row.wasp.counts.potentialVictims }},
-                        casualties {{ row.wasp.counts.confirmedCasualties }} / {{ row.wasp.counts.potentialCasualties }}
+                        Not visible to you. You are not in its channels.
                     </div>
                     <div
-                        v-if='row.wasp.hazards'
-                        class='small text-warning mt-1 text-truncate'
-                        v-text='`Hazards: ${row.wasp.hazards}`'
-                    />
+                        v-else-if='group.state === "error"'
+                        class='card-body py-2 small text-secondary'
+                    >
+                        Could not be read now.
+                    </div>
                     <div
-                        v-if='row.wasp.notes'
-                        class='small text-secondary mt-1 text-truncate'
-                        v-text='row.wasp.notes'
-                    />
+                        v-else-if='group.state === "ok"'
+                        class='card-body py-2 pb-0'
+                    >
+                        <div
+                            v-if='!filterRows(group.rows).length'
+                            class='small text-secondary pb-2'
+                        >
+                            {{ group.rows.length ? 'Nothing matches the filter.' : 'No WASP reports in this Data Sync.' }}
+                        </div>
+                        <WaspReportCard
+                            v-for='row in filterRows(group.rows)'
+                            :key='row.id'
+                            :row='row'
+                            :now='now'
+                            :meta='metaOf(row)'
+                            @open='open'
+                        />
+                    </div>
                 </div>
-            </button>
+            </template>
+            <template v-else>
+                <WaspReportCard
+                    v-for='row in shown'
+                    :key='row.id'
+                    :row='row'
+                    :now='now'
+                    :meta='metaOf(row)'
+                    :data-sync='scope && scope.missions.length > 1 ? dataSyncOf(row.mission) : undefined'
+                    @open='open'
+                />
+            </template>
 
             <TablerInlineAlert
                 v-if='unsupported.length'
@@ -211,30 +295,81 @@
 </template>
 
 <script setup lang='ts'>
-import { computed, onMounted, ref, watch } from 'vue';
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { useRouter } from 'vue-router';
 import { TablerLoading, TablerAlert, TablerIconButton, TablerInlineAlert } from '@tak-ps/vue-tabler';
 import { IconDownload, IconSettings } from '@tabler/icons-vue';
 import type { PluginAPI } from '@tak-ps/cloudtak';
 import MenuTemplate from './MenuTemplate.vue';
 import WaspExport from './WaspExport.vue';
-import { DAMAGE_ORDER, ago, damageOf, typeLabel } from './labels.ts';
-import { searchStatus } from './search.ts';
+import WaspReportCard from './WaspReportCard.vue';
+import WaspSourcePicker from './WaspSourcePicker.vue';
+import DataSyncBadge from './DataSyncBadge.vue';
+import { DAMAGE_ORDER, ago, damageOf } from './labels.ts';
 import { useNow } from './now.ts';
 import { FILTERS, matches, passes, whoAmI } from './filters.ts';
 import type { FilterKey } from './filters.ts';
-import type { WaspObject } from './schema.ts';
 import { myCallsign, useWaspRows } from './state.ts';
+import { appReader } from './reader.ts';
+import { apiReports } from './shared.ts';
+import { server } from './server.ts';
+import { listEvents } from './events.ts';
+import { ALL, resolveSource, sanitizeSource } from './source.ts';
+import type { EventChoice, Source } from './source.ts';
+import { useEventReports } from './useEventReports.ts';
+import type { EventMission } from './event-reports.ts';
 import type { WaspRow } from './state.ts';
-import { creatorOf, features, tabsOf } from './host.ts';
+import { creatorOf, features, missionsOf as hostMissions, tabsOf } from './host.ts';
 import { SORTS, distanceMetres, formatDistance, sortRows } from './sort.ts';
 import type { SortKey } from './sort.ts';
-import { useSetting } from './settings.ts';
+import { saveSetting, useSetting } from './settings.ts';
 import { DETAIL_ROUTE, SETTINGS_ROUTE } from './constants.ts';
 
 const props = defineProps<{ api: PluginAPI }>();
 const router = useRouter();
-const { rows, unsupported, loading, error } = useWaspRows(props.api);
+const everything = useWaspRows(props.api);
+/** Which reports the list shows, kept on this device: everything the device holds, or the Data Syncs of an Event or picked ones */
+const SOURCE_KEY = 'list-source';
+const MODE_KEY = 'list-mode';
+const storedSource = useSetting<unknown>(SOURCE_KEY, ALL);
+const source = computed<Source>({
+    get: () => sanitizeSource(storedSource.value),
+    set: (value) => saveSetting(SOURCE_KEY, value),
+});
+const mode = useSetting<'merged' | 'by'>(MODE_KEY, 'merged');
+const events = ref<EventChoice[]>([]);
+const eventsReady = ref(false);
+const subscribedList = ref<EventMission[]>([]);
+const subscription = hostMissions(props.api)?.subscribed().subscribe({
+    next: (list) => { subscribedList.value = list.map((m) => ({ guid: m.guid, name: m.name })); },
+});
+onBeforeUnmount(() => subscription?.unsubscribe());
+onMounted(async () => {
+    try {
+        events.value = await listEvents(server);
+    } catch {
+        // A server without Events leaves the choice of Events out
+    }
+    eventsReady.value = true;
+});
+const resolved = computed(() => resolveSource(source.value, events.value, subscribedList.value));
+const scope = computed(() => resolved.value.scope);
+const sourceLabel = computed(() => {
+    if (scope.value) return scope.value.label;
+    if (source.value.kind === 'event' && !eventsReady.value) return 'Reading the Events';
+    return 'Everything on the map';
+});
+const reports = useEventReports(appReader(props.api, apiReports), computed(() => scope.value?.missions ?? []));
+/** An Event that has not been looked up yet is waited for, not mistaken for one that is gone */
+const waitingForEvent = computed(() => source.value.kind === 'event' && !eventsReady.value);
+const rows = computed<WaspRow[]>(() => scope.value ? reports.merged.value.map((m) => m.row) : everything.rows.value);
+const unsupported = computed(() => scope.value ? [] : everything.unsupported.value);
+const loading = computed(() => waitingForEvent.value || (scope.value ? reports.loading.value : everything.loading.value));
+const error = computed(() => scope.value ? undefined : everything.error.value);
+const dataSyncOf = (guid: string | undefined) => {
+    const m = scope.value?.missions.find((x) => x.guid === guid);
+    return m ? { guid: m.guid, name: m.name } : undefined;
+};
 
 const search = ref('');
 
@@ -278,14 +413,18 @@ async function findOrigin() {
 }
 watch(sort, findOrigin, { immediate: true });
 const distanceTo = (row: WaspRow): string => (origin.value && row.coordinates ? formatDistance(distanceMetres(origin.value.position, row.coordinates)) : '');
-const shown = computed(() => {
+/** The reports that pass the search and the filters, in the order that is chosen */
+function filterRows(list: WaspRow[]): WaspRow[] {
     const q = search.value.trim().toLowerCase();
-    return sortRows(rows.value, sort.value, origin.value?.position).filter((row) => {
+    return sortRows(list, sort.value, origin.value?.position).filter((row) => {
         if (!passes(selected.value, row.wasp, me.value)) return false;
         if (!q) return true;
         return [row.callsign, row.wasp.notes, row.wasp.hazards].some((t) => t?.toLowerCase().includes(q));
     });
-});
+}
+const shown = computed(() => filterRows(rows.value));
+/** What the right of the first line of a card says instead of how long ago the report changed */
+const metaOf = (row: WaspRow): string | undefined => sort.value === 'distance' && distanceTo(row) ? `${distanceTo(row)}, ${ago(row.wasp.updated, now.value)}` : undefined;
 
 /** How many objects each filter accepts on its own, so a filter that would list nothing is visible as such */
 const filterCounts = computed(() => {
@@ -319,12 +458,6 @@ const totals = computed(() => {
     }
     return sum;
 });
-
-/** The damage badge already says it is a structure, so a structure is named only when it is a multi residence */
-function kindText(wasp: WaspObject): string {
-    if (wasp.kind === 'structure' && wasp.fields.damageLevel) return wasp.fields.type === 'RESIDENTIAL_MULTI' ? typeLabel(wasp) : '';
-    return typeLabel(wasp);
-}
 
 /** The marker's own page, which opens on the WASP tab. A host without marker tabs gets the plugin's own page instead */
 function open(id: string) {
