@@ -25,6 +25,8 @@ export interface Group {
     rows: WaspRow[];
     /** Why a group is `error` */
     message?: string;
+    /** The reports were read from the local features, so they can be changed here. Reports read over the API cannot */
+    local?: boolean;
 }
 /** A report of a merged view, with every Data Sync that holds it */
 export interface MergedRow {

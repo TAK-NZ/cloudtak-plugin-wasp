@@ -29,7 +29,26 @@ const busy = (): WaspRow[] => [
 describe('WaspCardRow', () => {
     it('says what the Data Syncs of the Event hold, in one line', async () => {
         const wrapper = await card([ok(A, busy()), ok(B, [])], [A, B]);
-        expect(wrapper.text()).toBe('WASP 3 structures · 3 live victims · 2 open requests');
+        expect(wrapper.text()).toContain('WASP 3 structures · 3 live victims · 2 open requests');
+    });
+    it('draws a bar of how many of the requests are resolved, as the checklists of an Event have', async () => {
+        const done = new Date('2026-01-01T10:00:00Z');
+        const rows = [...busy(), row('s4', { requests: [{ need: 'food', resolved: done }, { need: 'lift', resolved: done }] }, 'aaaa')];
+        const wrapper = await card([ok(A, rows)], [A]);
+        expect(wrapper.find('[role=progressbar]').attributes('aria-valuenow')).toBe('2');
+        expect(wrapper.find('[role=progressbar]').attributes('aria-valuemax')).toBe('4');
+        expect(wrapper.text()).toContain('2/4');
+        expect(wrapper.find('.progress-bar').attributes('style')).toContain('width: 50%');
+    });
+    it('draws the bar in green when every request is resolved, and no bar when there are no requests', async () => {
+        const done = new Date('2026-01-01T10:00:00Z');
+        const all = await card([ok(A, [row('s1', { requests: [{ need: 'food', resolved: done }] }, 'aaaa')])], [A]);
+        expect(all.find('.progress-bar').classes()).toContain('bg-green');
+        const none = await card([ok(A, [row('s1', {}, 'aaaa')])], [A]);
+        expect(none.find('[role=progressbar]').exists()).toBe(false);
+    });
+    it('draws no bar when the Data Syncs cannot be seen', async () => {
+        expect((await card([state(C, 'hidden')], [C])).find('[role=progressbar]').exists()).toBe(false);
     });
     it('names the Data Syncs the user cannot see next to what the others hold', async () => {
         const wrapper = await card([ok(A, busy()), ok(B, []), state(C, 'hidden')]);
