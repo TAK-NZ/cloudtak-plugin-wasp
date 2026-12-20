@@ -121,7 +121,7 @@ class WaspPlugin implements PluginInstance {
         if (canCreate(this.api)) {
             radialOf(this.api)?.addPlace?.({
                 key: PLACE_KEY,
-                label: 'New WASP marker',
+                label: 'New WASP',
                 icon: PLACE_ICON,
                 onClick: ({ lngLat }) => { void this.api.router.push({ name: PALETTE_ROUTE, query: { at: `${lngLat[0]},${lngLat[1]}` } }); },
             });
