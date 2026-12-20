@@ -121,15 +121,15 @@ class WaspPlugin implements PluginInstance {
         if (canCreate(this.api)) {
             radialOf(this.api)?.addPlace?.({
                 key: PLACE_KEY,
-                label: 'New WASP marker',
+                label: 'New WASP',
                 icon: PLACE_ICON,
                 onClick: ({ lngLat }) => { void this.api.router.push({ name: PALETTE_ROUTE, query: { at: `${lngLat[0]},${lngLat[1]}` } }); },
             });
         }
-        // A button on the radial menu of a structure, like ATAK's, which opens its search
+        // A button on the radial menu of a structure, like ATAK's, which opens its search. The label stays one short word: the ring draws it on one line inside the wedge, where "WASP search" ran over the edge
         radialOf(this.api)?.add({
             key: RADIAL_KEY,
-            label: 'WASP search',
+            label: 'WASP',
             icon: RADIAL_ICON,
             match: (feature) => hasWaspProps(feature.properties) && isStructure(feature.properties),
             onClick: (feature) => {
