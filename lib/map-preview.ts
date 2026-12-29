@@ -11,6 +11,7 @@ export interface PreviewMap {
     getSource(id: string): { setData(data: unknown): void } | undefined;
     addSource(id: string, source: unknown): unknown;
     removeSource(id: string): unknown;
+    getStyle(): unknown;
     getLayer(id: string): unknown;
     addLayer(layer: unknown): unknown;
     removeLayer(id: string): unknown;
@@ -100,6 +101,9 @@ export class WaspPlacementPreview {
             source.setData(data);
             return;
         }
+        // No style while the WebGL context is lost or a style is loading, and 'styledata' brings us back. Adding
+        // anyway makes MapLibre create an empty style, which loses the basemap and runs this again inside itself
+        if (!map.getStyle()) return;
         map.addSource(SOURCE, { type: 'geojson', data });
         // The ring is the same size at every zoom, a little larger than the icon it will hold
         map.addLayer({
